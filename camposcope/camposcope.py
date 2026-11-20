@@ -131,9 +131,21 @@ app = rx.App(
     ],
 )
 
+# Search engines and AI answer tools read these before any JavaScript runs. Reflex adds no
+# canonical link of its own, and the server answers /x with a redirect to /x/, so every page
+# names its trailing-slash URL as canonical. assets/sitemap.xml lists exactly these URLs
+# (tests/test_seo.py keeps the two in step).
+SEO_SITE = "https://camposcope.umaterra.com.br"
+
+
+def _canonical(route: str) -> list:
+    return [rx.el.link(rel="canonical", href=SEO_SITE + (route.rstrip("/") + "/"))]
+
+
 app.add_page(
     index,
     route="/",
+    meta=_canonical("/"),
     title="Camposcope — Análise de imóveis rurais do CAR",
     description=(
         "História de uso da terra e contexto de paisagem de um imóvel rural "
@@ -148,6 +160,7 @@ app.add_page(
 app.add_page(
     demonstracao,
     route="/demonstracao",
+    meta=_canonical("/demonstracao"),
     title="Camposcope — demonstração passo a passo",
     description=(
         "Como ler um imóvel rural no Camposcope, uma camada de cada vez: "
@@ -159,6 +172,7 @@ app.add_page(
 app.add_page(
     walkthrough,
     route="/walkthrough",
+    meta=_canonical("/walkthrough"),
     title="Camposcope — step-by-step walkthrough",
     description=(
         "How to read a parcel in Camposcope, one layer at a time: ParcelMap BC, "
@@ -170,6 +184,7 @@ app.add_page(
 app.add_page(
     walkthrough_brasil,
     route="/walkthrough/brazil",
+    meta=_canonical("/walkthrough/brazil"),
     title="Camposcope — step-by-step walkthrough (Brazil)",
     description=(
         "How to read a rural property in Camposcope, one layer at a time: "
@@ -187,6 +202,7 @@ app.add_page(
 app.add_page(
     canada_index,
     route="/canada",
+    meta=_canonical("/canada"),
     title="Camposcope Canada — Earth Engine for Rural Properties",
     description=(
         "Rural property analysis from the ParcelMap BC parcel fabric, the "
