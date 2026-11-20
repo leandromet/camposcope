@@ -1,5 +1,7 @@
 # Camposcope
 
+*English · [Português](README_pt-br.md)*
+
 **Land-cover history and landscape context for a rural property registered in the CAR.**
 
 Find a property — by its `cod_imovel`, by clicking the map, or by browsing a município —

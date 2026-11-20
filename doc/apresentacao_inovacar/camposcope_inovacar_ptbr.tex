@@ -1,0 +1,274 @@
+% =====================================================================
+%  Camposcope — apresentação curta (InovaCAR, pt-BR)
+%  Derivada de land_change_policy/doc/presentations/01_proposta_e_ferramentas_ptbr.tex,
+%  reduzida e focada no Camposcope. Roteiro de leitura (~3 min):
+%  roteiro_apresentacao_inovacar.md
+%
+%  Compilar:  latexmk -xelatex camposcope_inovacar_ptbr.tex
+%             (fallback: latexmk -pdf  — perde apenas a fonte Noto Sans)
+% =====================================================================
+\documentclass[aspectratio=169]{beamer}
+\usetheme{metropolis}
+\metroset{numbering=fraction, progressbar=frametitle, block=fill}
+
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setsansfont{Noto Sans}[Scale=0.96]
+  \setmonofont{Noto Sans Mono}[Scale=0.88]
+  \usepackage{polyglossia}
+  \setmainlanguage[variant=brazilian]{portuguese}
+\else
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[brazil]{babel}
+\fi
+
+\usepackage{graphicx}
+\usepackage{tikz}
+\usepackage{xcolor}
+\usepackage{hyperref}
+
+\graphicspath{{img/}}
+
+% ---------------------------------------------------------------------
+%  PALETA — Camposcope (components/layout.py) + UmaTerra + MapBiomas
+% ---------------------------------------------------------------------
+\definecolor{csGrass}   {HTML}{2A7E3B}
+\definecolor{csDark}    {HTML}{1C5428}
+\definecolor{csOrange}  {HTML}{F5A524}
+\definecolor{csRing}    {HTML}{33639B}
+\definecolor{csSurface} {HTML}{FFF8EC}
+
+\definecolor{umAccent}  {HTML}{2F6B3C}
+\definecolor{umMuted}   {HTML}{5C6B5C}
+\definecolor{umSurface} {HTML}{EEF3EA}
+
+\definecolor{mbForest}  {HTML}{1F8D49}
+\definecolor{mbSavanna} {HTML}{7DC975}
+\definecolor{mbMangrove}{HTML}{04381D}
+\definecolor{mbWetland} {HTML}{519799}
+\definecolor{mbGrass}   {HTML}{D6BC74}
+\definecolor{mbFarm}    {HTML}{FFEFC3}
+\definecolor{mbCrop}    {HTML}{EDDE8E}
+\definecolor{mbPasture} {HTML}{FFD966}
+\definecolor{mbUrban}   {HTML}{D4271E}
+\definecolor{mbWater}   {HTML}{2532E4}
+\definecolor{mbMining}  {HTML}{9C0027}
+\definecolor{mbRegrow}  {HTML}{02D659}
+
+\definecolor{inkBody}   {HTML}{24303A}
+
+% ---------------------------------------------------------------------
+%  TEMA — identidade do Camposcope
+% ---------------------------------------------------------------------
+\setbeamercolor{normal text}{fg=inkBody, bg=white}
+\setbeamercolor{structure}{fg=csGrass}
+\setbeamercolor{frametitle}{fg=white, bg=csGrass}
+\setbeamercolor{progress bar}{fg=csOrange, bg=csSurface}
+\setbeamercolor{alerted text}{fg=csOrange!85!black}
+\setbeamercolor{block title}{fg=white, bg=csGrass}
+\setbeamercolor{block body}{fg=inkBody, bg=csSurface}
+\setbeamercolor{title separator}{fg=csOrange}
+\setbeamercolor{itemize item}{fg=csGrass}
+\setbeamercolor{itemize subitem}{fg=csGrass}
+\setbeamercolor{enumerate item}{fg=csGrass}
+
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamertemplate{itemize/enumerate body begin}{\footnotesize}
+\setbeamertemplate{itemize item}{\textbf{\textbullet}}
+\setlength{\leftmargini}{1.1em}
+
+\newcommand{\mbribbon}{%
+  \begin{tikzpicture}
+    \foreach \c [count=\i from 0] in {mbForest,mbSavanna,mbMangrove,mbWetland,%
+        mbRegrow,mbGrass,mbCrop,mbFarm,mbPasture,mbUrban,mbMining,mbWater}{%
+      \fill[\c] (\i*0.96,0) rectangle ++(0.96,0.13);}
+  \end{tikzpicture}}
+
+\newcommand{\chip}[2]{{\scriptsize\colorbox{#1}{\textcolor{white}{\bfseries\,#2\,}}}}
+\newcommand{\shot}[2][\linewidth]{%
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.7pt}%
+   \fcolorbox{black!25}{white}{\includegraphics[width=#1]{#2}}}}
+\newcommand{\shotcap}[1]{{\scriptsize\textcolor{csGrass}{\textbf{#1}}}}
+
+\title{Camposcope}
+\subtitle{O que o CAR diz sobre o imóvel, e o que aconteceu na terra}
+\author{Leandro Meneguelli Biondo}
+\date{Novembro de 2026}
+
+\begin{document}
+
+%================================================ 1 · CAPA
+{
+\setbeamercolor{background canvas}{bg=csDark}
+\setbeamercolor{normal text}{fg=white}
+\usebeamercolor[fg]{normal text}
+\begin{frame}[plain]
+  \vfill
+  {\usebeamerfont{title}\bfseries\color{white} Camposcope\par}
+  \smallskip
+  {\large\textcolor{csSurface}{O que o CAR diz sobre o imóvel,\\
+   e o que aconteceu na terra}\par}
+
+  \medskip
+  \mbribbon
+
+  \medskip
+  {\footnotesize\textcolor{white}{Leandro Meneguelli Biondo}\par
+   \scriptsize\textcolor{csSurface}{Desafio InovaCAR \quad·\quad
+   uma aplicação do portal UmaTerra \quad·\quad Novembro de 2026}\par}
+
+  \medskip
+  \chip{csOrange}{o imóvel}\quad
+  \chip{csRing}{os vizinhos}\quad
+  \chip{umAccent}{umaterra.com.br}
+  \vfill
+\end{frame}
+}
+
+%================================================ 2 · O PROBLEMA
+\begin{frame}{O ponto em que o produtor trava}
+  \begin{columns}[T]
+    \column{0.52\textwidth}
+    \begin{itemize}
+      \item O CAR é \alert{autodeclaratório}: um polígono desenhado e
+            registrado --- não é levantamento, título nem prova de posse.
+      \item Para retificar, o produtor precisa ver \textbf{o que o cadastro
+            registra} e \textbf{o que a terra mostra}, lado a lado.
+      \item As peças existem, mas estão espalhadas: SICAR, MapBiomas,
+            imagens de satélite, a data de 22/07/2008 do Código Florestal.
+    \end{itemize}
+
+    \begin{block}{A proposta}
+      \footnotesize Juntar tudo em uma tela, a partir do código do imóvel --- sem
+      cadastro, sem instalar nada, sem saber SIG.
+    \end{block}
+
+    \column{0.45\textwidth}
+    \shot[0.92\linewidth]{camposcope.jpg}
+
+    \smallskip
+    \shotcap{Uma caixa de busca}\\
+    {\scriptsize Código CAR, coordenada, município ou lugar. Os imóveis do
+    CAR aparecem no mapa a partir do zoom 8.}
+  \end{columns}
+\end{frame}
+
+%================================================ 3 · O IMÓVEL
+\begin{frame}{Um imóvel em Canarana/MT}
+  \begin{columns}[T]
+    \column{0.36\textwidth}
+    \footnotesize
+    \begin{itemize}
+      \item \textbf{Ficha do CAR como consta:} condição \emph{Em análise},
+            inscrito em 23/02/2021.
+      \item \textbf{Área declarada × área do polígono:}
+            19.056,05 × 19.054,98~ha.
+      \item \textbf{Sobreposições} com vizinhos mostradas, não dissolvidas.
+      \item \textbf{Anéis} de 500~m, 2~km e 5~km: o entorno como comparação.
+      \item \textbf{MapBiomas desde 1985}, transições e perda florestal
+            \textbf{antes e depois da inscrição}.
+    \end{itemize}
+
+    \column{0.61\textwidth}
+    \shot{camposcope-2.jpg}
+
+    \smallskip
+    \shotcap{Aba Validação --- SPOT 2008 × MapBiomas 2008}\\
+    {\scriptsize Uma cortina entre a imagem de 2008, perto do marco do Código
+    Florestal, e a classificação do mesmo ano.}
+  \end{columns}
+\end{frame}
+
+%================================================ 4 · O RELATÓRIO
+\begin{frame}{Do mapa para o papel}
+  \begin{columns}[T]
+    \column{0.44\textwidth}
+    \begin{itemize}
+      \item Relatório em \textbf{PDF} e HTML, com planilha e GeoJSON.
+      \item Identificação e localização na abertura; depois mapas, gráficos
+            e tabelas, cada um com um parágrafo que \textbf{descreve}.
+      \item O aviso de \alert{autodeclaração} vem na primeira página.
+      \item A \textbf{fonte e a data de consulta} de cada dado no final.
+    \end{itemize}
+
+    \begin{block}{Para quê}
+      \footnotesize Levar para a conversa com o técnico de extensão ou com o órgão
+      estadual, com as fontes à vista.
+    \end{block}
+
+    \column{0.53\textwidth}
+    \centering
+    \shot[0.48\linewidth]{relatorio_cs_p1.png}\hfill
+    \shot[0.48\linewidth]{relatorio_cs_mapas.jpg}
+
+    \smallskip
+    \shotcap{Imóvel em Divisa Nova/MG --- 7 páginas}
+  \end{columns}
+\end{frame}
+
+%================================================ 5 · POR QUE DÁ PARA ADOTAR
+\begin{frame}{Por que dá para adotar}
+  \begin{columns}[T]
+    \column{0.48\textwidth}
+    \textcolor{csGrass}{\textbf{Já funciona, no Brasil inteiro}}
+    \begin{itemize}
+      \item Consulta o GeoServer público do SICAR em todas as UFs, com
+            cache: \textbf{uma requisição por gesto}, sem sobrecarregar o SFB.
+      \item Bases nacionais e globais: MapBiomas, IBGE, Hansen, ESA CCI,
+            Sentinel-2, Landsat, SPOT 2008.
+    \end{itemize}
+
+    \textcolor{csGrass}{\textbf{Não emite parecer}}
+    \begin{itemize}
+      \item Informa para o produtor retificar com autonomia; a análise
+            continua com o órgão.
+    \end{itemize}
+
+    \column{0.48\textwidth}
+    \textcolor{csGrass}{\textbf{Custo baixo e aberto}}
+    \begin{itemize}
+      \item Escala até zero: sem uso, sem custo de servidor.
+      \item Sem base própria para manter: tudo calculado sob demanda.
+      \item Código \textbf{GPL~v3}, resultados \textbf{CC~BY~4.0}: o órgão
+            pode hospedar e adaptar.
+    \end{itemize}
+
+    \textcolor{csGrass}{\textbf{Parte de uma família}}
+    \begin{itemize}
+      \item Mesmo motor do Yvynation, Naturametrics e muda-clima, no portal
+            \textbf{UmaTerra}.
+    \end{itemize}
+  \end{columns}
+\end{frame}
+
+%================================================ 6 · ENCERRAMENTO
+{
+\setbeamercolor{background canvas}{bg=csDark}
+\setbeamercolor{normal text}{fg=white}
+\usebeamercolor[fg]{normal text}
+\begin{frame}[plain]
+  \vfill
+  \centering
+  {\Large\bfseries\color{white} Ver a terra antes de corrigir o mapa.\par}
+
+  \bigskip
+  \mbribbon
+
+  \bigskip
+  {\large\href{https://camposcope.umaterra.com.br/?lang=pt}%
+    {\textcolor{csOrange}{\textbf{camposcope.umaterra.com.br}}}\par}
+  \smallskip
+  {\footnotesize\href{https://umaterra.com.br/}{\textcolor{csSurface}{umaterra.com.br}}
+   \quad·\quad \textcolor{csSurface}{Leandro Meneguelli Biondo}\par}
+
+  \bigskip
+  {\tiny\textcolor{csSurface}{CAR/SICAR (SFB) · MapBiomas · Hansen/UMD · ESA CCI ·
+   Copernicus · USGS · Google (SPOT 2008) · IBGE · OpenStreetMap ·
+   Google Earth Engine}\par}
+  \vfill
+\end{frame}
+}
+
+\end{document}
