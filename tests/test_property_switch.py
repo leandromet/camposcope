@@ -31,7 +31,7 @@ def _method(src: str, header: str) -> str:
 
 def test_every_cleared_field_exists_on_the_state():
     from camposcope.state import AppState
-    fields = set(AppState.backend_vars) | set(AppState.base_vars)
+    fields = set(AppState.get_fields())  # frontend and backend vars (Reflex ≥ 0.10)
     missing = [f for f in PROPERTY_RESULT_DEFAULTS if f not in fields]
     assert not missing, f"not state fields (typo?): {missing}"
 

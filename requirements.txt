@@ -2,7 +2,7 @@
 # What is deliberately absent, and why, is in doc/09-dev-environment.md §5.
 
 # Core
-reflex==0.8.27              # same minor as Yvynation and Naturametrics, so the
+reflex==0.11.0              # same minor as Yvynation and Naturametrics, so the
                             # ported components compile unchanged
 sqlalchemy>=2.0,<2.1          # SQLAlchemy 2.1 made greenlet optional (the
                               # "asyncio" extra); reflex 0.8.27 uses the async

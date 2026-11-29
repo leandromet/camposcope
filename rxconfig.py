@@ -18,5 +18,13 @@ config = rx.Config(
     log_level=os.environ.get("REFLEX_LOG_LEVEL", "info"),
     frontend_port=int(os.environ.get("PORT", 3020)),
     backend_port=int(os.environ.get("BACKEND_PORT", 8021)),
-    disable_plugins=["reflex.plugins.sitemap.SitemapPlugin"],
+    # The theme lives here since Reflex 0.9 (App(theme=...) is deprecated). The accent
+    # matches components/layout.py ACCENT; rxconfig cannot import the app package.
+    plugins=[
+        rx.plugins.RadixThemesPlugin(
+            theme=rx.theme(appearance="light", accent_color="grass", radius="medium"),
+        ),
+    ],
+    # sitemap.xml is our own (assets/sitemap.xml), so Reflex's generator stays off.
+    disable_plugins=[rx.plugins.SitemapPlugin],
 )
