@@ -13,9 +13,11 @@ from typing import Any, Dict, List
 import plotly.graph_objects as go
 import reflex as rx
 
+from ...services import cover_summary
 from ...state._proxy import plain
 from ..components import charts
 from ..config import aafc as mb
+from ..config.cover_groups import ACI_SCHEME
 from ..translations import get_translations
 
 logger = logging.getLogger(__name__)
@@ -40,6 +42,16 @@ class CanadaCoverMixin(rx.State, mixin=True):
     @rx.var
     def has_history(self) -> bool:
         return bool(self.history_rows)
+
+    def _cover_result(self) -> Dict[str, Any]:
+        """What the top of the tab says, from rows already here (services/cover_summary.py)."""
+        return cover_summary.result(
+            plain(self.history_rows), plain(self.zones), self.active_zone,
+            getattr(self, "parcel", {}).get("kind", ""), ACI_SCHEME, getattr(self, "language", "en"))
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "parcel", "language"], auto_deps=False)
+    def cover_sentence(self) -> str:
+        return self._cover_result()["sentence"]
 
     @rx.var
     def history_rows_for_zone(self) -> List[Dict[str, Any]]:

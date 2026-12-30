@@ -21,6 +21,8 @@ import reflex as rx
 from ..components import charts
 from ..config import ibge_vegetation as ibge_cfg
 from ..config import mapbiomas as mb
+from ..config.cover_groups import MAPBIOMAS_SCHEME
+from ..services import cover_summary
 from ..translations import get_translations
 from ._proxy import plain
 
@@ -59,6 +61,16 @@ class AnalysisMixin(rx.State, mixin=True):
     @rx.var
     def has_history(self) -> bool:
         return bool(self.history_rows)
+
+    def _cover_result(self) -> Dict[str, Any]:
+        """What the top of the tab says, from rows already here (services/cover_summary.py)."""
+        return cover_summary.result(
+            plain(self.history_rows), plain(self.zones), self.active_zone,
+            getattr(self, "imovel", {}).get("kind", ""), MAPBIOMAS_SCHEME, getattr(self, "lang", "pt"))
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "imovel", "lang"], auto_deps=False)
+    def cover_sentence(self) -> str:
+        return self._cover_result()["sentence"]
 
     @rx.var
     def history_rows_for_zone(self) -> List[Dict[str, Any]]:

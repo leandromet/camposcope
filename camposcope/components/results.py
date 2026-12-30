@@ -13,6 +13,7 @@ from ..config import gbif as gbif_cfg
 from ..config import mapbiomas as mb
 from ..config.datasets import AGB_YEARS
 from ..state import AppState
+from . import cover_view
 from .export_widgets import chart_box, table_export_button
 from .fogo import fogo_tab
 from .layout import BORDER, MUTED, split_panel, zone_selector
@@ -133,7 +134,11 @@ def cobertura_tab() -> rx.Component:
             ),
             rx.cond(
                 AppState.has_history,
-                split_panel(_cobertura_chart(), _cobertura_table()),
+                rx.vstack(
+                    cover_view.sentence(AppState),
+                    split_panel(_cobertura_chart(), _cobertura_table()),
+                    spacing="3", width="100%",
+                ),
                 rx.center(
                     rx.text(AppState.tr["cobertura_empty"], size="2", color=MUTED),
                     height="200px",

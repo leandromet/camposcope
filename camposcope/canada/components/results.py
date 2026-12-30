@@ -13,6 +13,7 @@ from ..config import aafc as mb
 from ..config import gbif as gbif_cfg
 from ..config.datasets import FIRE_MIN_MEANINGFUL_HA
 from ..state import CanadaState as S
+from ...components import cover_view
 from .export_widgets import chart_box, table_export_button
 from .layout import BORDER, MUTED, split_panel, zone_selector
 from .validacao import validacao_tab
@@ -124,7 +125,11 @@ def cobertura_tab() -> rx.Component:
             ),
             rx.cond(
                 S.has_history,
-                split_panel(_cobertura_chart(), _cobertura_table()),
+                rx.vstack(
+                    cover_view.sentence(S),
+                    split_panel(_cobertura_chart(), _cobertura_table()),
+                    spacing="3", width="100%",
+                ),
                 rx.center(
                     rx.text(S.tr["cobertura_empty"], size="2", color=MUTED),
                     height="200px",
