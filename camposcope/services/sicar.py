@@ -398,6 +398,36 @@ def at_point(lat: float, lon: float, uf: str, *, limit: int = 25) -> List[Imovel
 # --------------------------------------------------------------------------- #
 # 3. Overlapping neighbours  (doc/03-roadmap.md, Phase 2)
 # --------------------------------------------------------------------------- #
+#: The GeoServer refuses addresses over about 8 000 characters with HTTP 414
+#: (measured 2026-12-30: 7 953 accepted, 9 033 refused). The outline gets this much.
+_MAX_WKT_CHARS = 6500
+
+
+def _query_outline(geom) -> Tuple[str, bool]:
+    """WKT short enough to send, and whether it is the exact outline.
+
+    A detailed boundary does not fit in the address. It is then grown by a small
+    tolerance and simplified by the same amount, so that the sent outline still
+    covers the property and no neighbour is missed; the caller compares the
+    answers with the exact outline.
+    """
+    from urllib.parse import quote_plus
+
+    if len(quote_plus(geom.wkt)) <= _MAX_WKT_CHARS:
+        return geom.wkt, True
+    from shapely import to_wkt
+
+    tol = 0.00005                                      # degrees, about 5 m
+    while tol < 0.1:
+        # Growing by twice the tolerance leaves room for the simplification,
+        # the corners' approximation and the rounding of the coordinates.
+        outline = to_wkt(geom.buffer(2 * tol, quad_segs=2).simplify(tol), rounding_precision=6)
+        if len(quote_plus(outline)) <= _MAX_WKT_CHARS:
+            return outline, False
+        tol *= 2
+    return to_wkt(geom.envelope, rounding_precision=6), False
+
+
 def overlapping(imovel: Imovel, *, limit: int = 50) -> List[Imovel]:
     """Other registrations that intersect this one.
 
@@ -408,12 +438,20 @@ def overlapping(imovel: Imovel, *, limit: int = 50) -> List[Imovel]:
         return []
     from shapely.geometry import shape           # local: keeps import cost off startup
 
-    wkt = shape(imovel.geometry).wkt
+    own = shape(imovel.geometry)
+    wkt, exact = _query_outline(own)
+
+    def touches(feat: dict) -> bool:
+        if exact or not feat.get("geometry"):
+            return True                                # the server already compared it
+        from shapely import make_valid
+
+        return make_valid(shape(feat["geometry"])).intersects(make_valid(own))
 
     def produce() -> List[Imovel]:
         data = _get_json(_wfs(
             typeName=vocab.layer_for_uf(imovel.uf),
-            maxFeatures=limit,
+            maxFeatures=limit if exact else 3 * limit,
             cql_filter=f"INTERSECTS({vocab.GEOM_COLUMN}, {wkt})",
         ))
         now = _now()
@@ -421,7 +459,8 @@ def overlapping(imovel: Imovel, *, limit: int = 50) -> List[Imovel]:
             Imovel.from_feature(f, now)
             for f in data.get("features") or []
             if (f.get("properties") or {}).get("cod_imovel") != imovel.cod_imovel
-        ]
+            and touches(f)
+        ][:limit]
 
     return _cached(f"ovl:{imovel.cod_imovel}:{limit}", SICAR_CACHE_TTL_S, produce)
 
