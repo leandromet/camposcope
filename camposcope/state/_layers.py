@@ -96,6 +96,8 @@ class LayersMixin(rx.State, mixin=True):
 
     @rx.var
     def map_swipe_enabled(self) -> bool:
+        if self.scene_view:
+            return self.scene_view == "both"
         return len(self.swipe_layer_keys) == 2
 
     @rx.event
@@ -128,6 +130,7 @@ class LayersMixin(rx.State, mixin=True):
             # LayersMixin — `getattr` with a default sidesteps that the same
             # way every other cross-mixin read in this function already does,
             # for consistency as much as to silence the warning.
+            self.scene_view = ""        # the map shows the last thing asked for
             tab = getattr(self, "results_tab", "cobertura")
             has_property = getattr(self, "has_imovel", False)
             enabled = self.analysis_layer_enabled
@@ -607,7 +610,9 @@ class LayersMixin(rx.State, mixin=True):
                 "z_index": 0,
             })
 
-        if self.analysis_layer_enabled and len(self.swipe_layer_keys) == 2:
+        if self.scene_view:                       # SceneMixin: a clear day, or two
+            layers.extend(self._scene_layers())
+        elif self.analysis_layer_enabled and len(self.swipe_layer_keys) == 2:
             # Transições and Validação: two layers at once, each clipped to
             # its side of the divider by leaflet_map.js.
             #

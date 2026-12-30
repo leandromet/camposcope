@@ -8,6 +8,7 @@ import reflex as rx
 from ...components.map.leaflet_map import leaflet_map
 from ...components.place_link import place_script
 from ...components.quickstart import quickstart_card
+from ...components.scenes import scene_caption
 from ...components.share import BADGE_CLEARANCE, share_button
 from ..components.layout import ACCENT, BORDER, _info_icon, header
 from ..components.map_legend import map_legend
@@ -465,6 +466,7 @@ def _map() -> rx.Component:
             width="100%", height="100%",
         ),
         map_legend(),
+        scene_caption(S, S.language),
         _start_hint(),
         share_button(S.has_parcel, S.parcel["kind"] == "parcel", S.language, ACCENT,
                      clear=S.clear_property, clear_label=S.tr["clear_property"]),

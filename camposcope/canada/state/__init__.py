@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ...state._scenes import SceneMixin
 from ._biomass import CanadaBiomassMixin
 from ._cover import CanadaCoverMixin
 from ._export import CanadaExportMixin
@@ -38,7 +39,7 @@ class CanadaState(CanadaParcelMixin, CanadaLayersMixin, CanadaCoverMixin,
                   CanadaTransitionsMixin, CanadaForestMixin, CanadaBiomassMixin,
                   CanadaFireMixin, CanadaLandscapeMixin, CanadaValidationMixin,
                   CanadaGbifMixin, CanadaExportMixin, CanadaLinkMixin,
-                  CanadaUIMixin, rx.State):
+                  SceneMixin, CanadaUIMixin, rx.State):
     """Root state for the ``/canada`` route."""
 
     @rx.event

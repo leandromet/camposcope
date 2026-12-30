@@ -626,6 +626,14 @@ class CanadaParcelMixin(rx.State, mixin=True):
         auto-rerun — still showed whatever an earlier, different parcel had
         left behind.
         """
+        self.scene_view = ""
+        self.scene_running = False
+        self.scene_note = ""
+        self.scene_old = {}
+        self.scene_new = {}
+        self.scene_specs = {}
+        self._scene_area = ""
+
         self.fire_running = False
         self.fire_error = ""
         self.fire_rows = []

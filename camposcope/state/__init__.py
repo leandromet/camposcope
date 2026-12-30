@@ -23,6 +23,7 @@ from ._imovel import ImovelMixin
 from ._landscape import LandscapeMixin
 from ._layers import LayersMixin
 from ._link import LinkMixin
+from ._scenes import SceneMixin
 from ._search import SearchMixin
 from ._transitions import TransitionsMixin
 from ._ui import UIMixin
@@ -32,7 +33,7 @@ from ._zones import ZonesMixin
 class AppState(SearchMixin, ImovelMixin, ZonesMixin, LayersMixin, AnalysisMixin,
                ForestChangeMixin, BiomassMixin, FireMixin, SpotCoverageMixin,
                ValidacaoMixin, TransitionsMixin, LandscapeMixin, GbifMixin,
-               ExportMixin, LinkMixin, UIMixin, rx.State):
+               ExportMixin, LinkMixin, SceneMixin, UIMixin, rx.State):
     """Root application state."""
 
     @rx.event

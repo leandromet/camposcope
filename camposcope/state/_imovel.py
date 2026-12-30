@@ -47,6 +47,8 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "sankey_error": "", "sankey_transitions": {}, "sankey_provenance": {},
     "sankey_zone_label": "", "multi_stage_error": "", "_multi_stage_stages": [],
     "gbif_error": "", "gbif_export_error": "", "gbif_zone_rows": [],
+    "scene_view": "", "scene_running": False, "scene_note": "", "scene_old": {}, "scene_new": {},
+    "scene_specs": {}, "_scene_area": "",
 }
 
 

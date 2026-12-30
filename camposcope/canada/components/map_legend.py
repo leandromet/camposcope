@@ -14,6 +14,7 @@ from ..config import gbif as gbif_cfg
 from ..config.datasets import AGB_YEARS, LANDSAT_RENDERINGS
 from ..config.vlce2 import COMPARABLE_YEARS
 from ..state import CanadaState as S
+from ...components.scenes import scene_controls
 
 _BOX_STYLE = dict(
     position="absolute", top="12px", right="12px",
@@ -343,6 +344,7 @@ def map_legend() -> rx.Component:
             S.legend_open,
             rx.vstack(
                 _basemap_section(),
+                rx.cond(S.has_parcel, scene_controls(S)),
                 rx.cond(
                     S.has_parcel,
                     rx.vstack(

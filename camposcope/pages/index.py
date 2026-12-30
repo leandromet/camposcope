@@ -11,6 +11,7 @@ from ..components.map_legend import map_legend
 from ..components.place_link import place_script
 from ..components.quickstart import quickstart_card
 from ..components.results import results_panel
+from ..components.scenes import scene_caption
 from ..components.search import candidate_chooser, municipio_browser, search_panel
 from ..components.share import BADGE_CLEARANCE, share_button
 from ..config.datasets import ALL_BASEMAPS, TERRITORIOS
@@ -686,6 +687,7 @@ def _map() -> rx.Component:
             height="100%",
         ),
         map_legend(),
+        scene_caption(AppState, AppState.lang),
         _start_hint(),
         share_button(AppState.has_imovel, AppState.imovel["kind"] == "imovel", AppState.lang, ACCENT,
                      clear=AppState.clear_property, clear_label=AppState.tr["clear_property"]),

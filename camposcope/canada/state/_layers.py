@@ -83,6 +83,8 @@ class CanadaLayersMixin(rx.State, mixin=True):
 
     @rx.var
     def map_swipe_enabled(self) -> bool:
+        if self.scene_view:
+            return self.scene_view == "both"
         return len(self.swipe_layer_keys) == 2
 
     def toggle_analysis_layer(self) -> None:
@@ -128,6 +130,7 @@ class CanadaLayersMixin(rx.State, mixin=True):
     @rx.event(background=True)
     async def mint_analysis_layer(self):
         async with self:
+            self.scene_view = ""        # the map shows the last thing asked for
             tab = getattr(self, "results_tab", "cobertura")
             has_parcel = getattr(self, "has_parcel", False)
             enabled = self.analysis_layer_enabled
@@ -423,7 +426,9 @@ class CanadaLayersMixin(rx.State, mixin=True):
                 "max_native_zoom": conf.get("max_native_zoom", 19),
             })
 
-        if self.analysis_layer_enabled and len(self.swipe_layer_keys) == 2:
+        if self.scene_view:                       # SceneMixin: a clear day, or two
+            layers.extend(self._scene_layers())
+        elif self.analysis_layer_enabled and len(self.swipe_layer_keys) == 2:
             # `clip` is applied HERE, fresh, from each key's POSITION in
             # swipe_layer_keys — never trusted from analysis_layer_specs. The
             # specs cache is shared across every tab that can show a given

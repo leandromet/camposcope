@@ -16,6 +16,7 @@ from ..config import gbif as gbif_cfg
 from ..config import mapbiomas as mb
 from ..config.datasets import AGB_YEARS
 from ..state import AppState
+from .scenes import scene_controls
 
 _BOX_STYLE = dict(
     position="absolute",
@@ -489,6 +490,7 @@ def map_legend() -> rx.Component:
                         ("gbif", _gbif_legend()),
                         rx.fragment(),
                     ),
+                    scene_controls(AppState),
                     padding_top="6px",
                 ),
             ),
