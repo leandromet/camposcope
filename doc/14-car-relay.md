@@ -3,7 +3,8 @@
 **Relay deployed on 30 December 2026** at `https://car-relay-652582010777.southamerica-east1.run.app`
 (steps 1 and 2 below). Tested against the real GeoServer: code, point, overlaps, count and list
 all answer in about half a second, and a caller without permission gets 403.
-**Still to do:** steps 3 and 4. Until then the published app calls the GeoServer directly and fails.
+The app setting has been on since the same day (steps 3 and 4), and properties open again on the
+live site.
 
 ## Why
 
