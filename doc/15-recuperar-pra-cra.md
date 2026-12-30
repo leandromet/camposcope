@@ -186,4 +186,13 @@ A proposta usa duas datas, como o Código Florestal: 22 de julho de 2008 e hoje.
 
 `services/recover_report.py`, com o mesmo modelo do relatório do imóvel. Usa as frases prontas da página, então os dois dizem o mesmo.
 
+## Camadas no mapa (30/12/2026)
+
+Caixa "Camadas" sobre o mapa; no celular, no painel. Código: `services/recover_images.py`, `_layers` em `pages/recuperar.py`.
+
+- **Quadros:** ligar, desligar e mudar a força da cor. A força muda só no navegador, sem passar pelo servidor.
+- **Uma imagem por vez, atrás dos quadros:** SPOT 2008 (cor natural e infravermelho), Landsat até 22/07/2008, Sentinel-2 recente, MapBiomas 2008 e 2025, perda de árvores (Hansen).
+- **Só de perto:** a partir do zoom 10 e até uns 10 km em volta do imóvel. De longe o mapa não pede nada ao Earth Engine.
+- **SPOT:** só cobre áreas de floresta, e a foto pode ser de depois de 22/07/2008. A página mostra a data. Por isso existe o Landsat.
+
 **Próximas etapas:** nascentes dos outros estados, partes declaradas do CAR.

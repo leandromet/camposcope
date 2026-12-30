@@ -14,8 +14,12 @@ from typing import Any, Dict, List
 import reflex as rx
 from shapely.geometry import shape
 
-from ..report_kit.text import fmt_num
-from ..services import recover, recover_report, recover_species, report
+from ..config import mapbiomas as mb
+from ..config.datasets import BASEMAPS, HANSEN_GFC, is_ee_basemap
+from ..config.settings import DEFAULT_BASEMAP
+from ..report_kit.text import fmt_date, fmt_num
+from ..services import layers as layer_service
+from ..services import recover, recover_images, recover_report, recover_species, report
 from ..services.uf_lookup import uf_for_point
 from ..translations import get_translations
 from ._proxy import plain
@@ -35,6 +39,12 @@ class RecoverMixin(rx.State, mixin=True):
     recover_species: Dict[str, Any] = {}
     recover_species_busy: bool = False
     recover_species_problem: bool = False
+    #: The image behind the squares ("" = only the background) and those already made for this property.
+    recover_image: str = ""
+    recover_images: Dict[str, Dict[str, Any]] = {}
+    recover_image_failed: bool = False
+    recover_squares: bool = True
+    recover_springs: bool = True
     recover_file_busy: bool = False
     recover_file_problem: bool = False
 
@@ -98,6 +108,36 @@ class RecoverMixin(rx.State, mixin=True):
     def retry_recover(self):
         self.recover_problem = ""
         return self.__class__.run_recover
+
+    @rx.event
+    def toggle_recover_squares(self, on: bool) -> None:
+        self.recover_squares = on
+
+    @rx.event
+    def toggle_recover_springs(self, on: bool) -> None:
+        self.recover_springs = on
+
+    @rx.event(background=True)
+    async def set_recover_image(self, key: str):
+        """Show an image; the first time for this property, make it."""
+        key = key if key in recover_images.IMAGES else ""
+        async with self:
+            self.recover_image, self.recover_image_failed = key, False
+            geojson = plain(self.imovel_geojson)
+            if not key or not geojson or key in self.recover_images:
+                return
+        made = None
+        try:
+            made = await asyncio.to_thread(recover_images.build, key, geojson)
+        except Exception:                              # noqa: BLE001
+            logger.exception("The image %s failed", key)
+        async with self:
+            if plain(self.imovel_geojson) != geojson:  # another property meanwhile
+                return
+            if made:
+                self.recover_images = {**plain(self.recover_images), key: made}
+            elif self.recover_image == key:
+                self.recover_image_failed = True
 
     @rx.event(background=True)
     async def download_recover(self, fmt: str):
@@ -183,13 +223,49 @@ class RecoverMixin(rx.State, mixin=True):
     @rx.var(cache=False)
     def recover_layers(self) -> List[Dict[str, Any]]:
         """The background and the CAR outlines, without the analysis layer of the main page."""
-        return [x for x in self.map_layers if str(x["id"]).startswith(("basemap:", "car:"))]
+        found = [x for x in self.map_layers if str(x["id"]).startswith(("basemap:", "car:"))]
+        if is_ee_basemap(self.basemap):            # chosen on the main page; here it is one of the images
+            found = [layer_service.basemap_spec(DEFAULT_BASEMAP), *(x for x in found if x["id"].startswith("car:"))]
+        image = plain(self.recover_images).get(self.recover_image, {}).get("spec")
+        return [*found, image] if image else found
+
+    @rx.var
+    def recover_basemap(self) -> str:
+        return self.basemap if self.basemap in BASEMAPS else DEFAULT_BASEMAP
+
+    @rx.var
+    def recover_image_view(self) -> Dict[str, Any]:
+        """What goes under the list of images: its date, its colours, or why there is none."""
+        t, lang, key = get_translations(self.lang), self.lang, self.recover_image
+        d = plain(self.recover_images).get(key)
+        if not key or d is None:
+            return {"text": "", "colors": [], "busy": bool(key) and not self.recover_image_failed}
+        text, colors = "", []
+        if d["empty"]:
+            text = t["rec_img_empty_spot" if key.startswith("spot") else "rec_img_empty"]
+        elif key.startswith("spot"):
+            one = d["first"] == d["last"]
+            text = t["rec_img_spot_day" if one else "rec_img_spot_text"].format(
+                a=fmt_date(d["first"], lang), b=fmt_date(d["last"], lang), p=fmt_num(d["covered"], 0, lang))
+            if d["last"] > recover_images.CUTOFF:
+                text += " " + t["rec_img_spot_after"]
+        elif "satellite" in d:
+            text = f"{d['satellite']}, {fmt_date(d['first'], lang)}"
+        elif "classes" in d:
+            text = t["rec_img_cover"]
+            names = mb.MAPBIOMAS_LABELS[lang]
+            colors = [{"color": mb.MAPBIOMAS_COLOR_MAP[c], "name": names.get(c, str(c))} for c in d["classes"][:12]]
+        else:
+            text = t["rec_img_loss_note"]
+            colors = [{"color": HANSEN_GFC["loss_color"], "name": t["rec_img_loss_red"]},
+                      {"color": HANSEN_GFC["gain_color"], "name": t["rec_img_loss_green"]}]
+        return {"text": text, "colors": colors, "busy": False}
 
     @rx.var(cache=False)
     def recover_overlays(self) -> Dict[str, Any]:
         shapes = [f for f in self.map_overlays.get("features", []) if f["properties"].get("role") != "ring"]
         points = plain(self.recover_data).get("spring_points") or []
-        if points:
+        if points and self.recover_springs:
             shapes.append({"type": "Feature", "properties": {"role": "spring"},
                            "geometry": {"type": "MultiPoint", "coordinates": points}})
         if self.recover_picture:

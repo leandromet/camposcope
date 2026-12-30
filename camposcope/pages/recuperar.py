@@ -8,12 +8,14 @@ from __future__ import annotations
 
 import reflex as rx
 
-from ..components.accessible import MAIN_ID, MAP_LABEL, announce, by_lang, page_language, skip_link
-from ..components.fold import area, fold
+from ..components.accessible import MAIN_ID, MAP_LABEL, announce, by_lang, labelled_switch, page_language, skip_link
+from ..components.fold import area, fold, map_layers
 from ..components.layout import ACCENT, BORDER, header
 from ..components.map.leaflet_map import leaflet_map
 from ..components.place_link import place_script
 from ..components.search import candidate_chooser, search_panel
+from ..config.datasets import BASEMAPS
+from ..services.recover_images import IMAGES
 from ..services.recover_report import LAW_URL
 from ..state import AppState as S
 
@@ -33,6 +35,18 @@ CSS = """
 .rec-panel .rec-mid { padding-right: 10px; }
 .rec-more > summary { cursor: pointer; padding: 6px 0; color: var(--accent-11); font-weight: 600; font-size: 14px; }
 .rec-panel li { margin: 0 0 6px 18px; list-style: disc; font-size: 14px; }
+.rec-map .cs-squares { opacity: var(--rec-squares, .8) !important; }
+.rec-map .rec-image { opacity: var(--rec-image, 1) !important; }
+.rec-map.rec-no-squares .cs-squares { display: none; }
+.rec-layers label { font-size: 14px; }
+.rec-layers input[type=range] { width: 100%; height: 24px; accent-color: var(--accent-9); cursor: pointer; }
+.rec-layers h3 { font-size: 14px; font-weight: 700; margin: 10px 0 4px; }
+.rec-layers .rec-pick { display: flex; align-items: center; gap: 8px; min-height: 28px; cursor: pointer; }
+.rec-layers .rec-pick input { accent-color: var(--accent-9); width: 16px; height: 16px; flex-shrink: 0; }
+.rec-layers .rec-range-image { margin-bottom: 4px; }
+.rec-layers [role=status] { margin: 6px 0; }
+.rec-phone { display: none; }
+@media (max-width: 767px) { .rec-phone { display: block; } }
 @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
   .rec-main { flex-direction: column; overflow-y: auto; display: block; }
   .rec-map { height: 46vh; }
@@ -144,6 +158,54 @@ def _species() -> rx.Component:
     )
 
 
+def _opacity(label, name: str, start: int) -> rx.Component:
+    """Changed in the browser alone, so the picture follows the finger. Both copies of the box agree."""
+    return rx.el.label(
+        rx.el.span(label),
+        rx.el.input(type="range", min=10, max=100, step=5, default_value=start, class_name=f"rec-range-{name}",
+                    on_change=lambda v: rx.run_script(
+                        f"document.documentElement.style.setProperty('--rec-{name}', {v.to(str)} / 100)")),
+        style={"display": "block"})
+
+
+def _layers(group: str) -> rx.Component:
+    """What the map shows. ``group`` names the radio buttons, because a phone has them in the panel."""
+    t, d = S.tr, S.recover_image_view
+
+    def pick(key: str) -> rx.Component:
+        return rx.el.label(
+            rx.el.input(type="radio", name=group, value=key or "none", checked=S.recover_image == key,
+                        on_change=lambda _v: S.set_recover_image(key), disabled=~S.has_imovel),
+            rx.el.span(t["rec_img_" + (key or "none")]), class_name="rec-pick")
+
+    return rx.box(
+        rx.el.h3(t["rec_lay_squares"], style={"marginTop": "4px"}),
+        labelled_switch(t["rec_lay_show_squares"], checked=S.recover_squares, on_change=S.toggle_recover_squares),
+        rx.box(_opacity(t["rec_lay_opacity"], "squares", 80), display=rx.cond(S.recover_squares, "block", "none")),
+        rx.box(labelled_switch(t["rec_lay_springs"], checked=S.recover_springs, on_change=S.toggle_recover_springs)),
+        rx.box(labelled_switch(t["layers_car_wms"], checked=S.show_car_layer, on_change=S.toggle_car_layer)),
+        rx.el.h3(t["rec_lay_images"]),
+        rx.el.p(t["rec_lay_near"], class_name="rec-soft"),
+        rx.el.div(pick(""), *[pick(k) for k in IMAGES], role="radiogroup", aria_label=t["rec_lay_images"]),
+        announce(
+            rx.cond(d["busy"].to(bool), rx.hstack(rx.spinner(size="1"), rx.text(t["layers_loading"], size="2"),
+                                                  align="center")),
+            rx.cond(S.recover_image_failed, rx.text(t["rec_img_failed"], size="2")),
+            rx.cond(d["text"], rx.text(d["text"], size="2"))),
+        rx.foreach(d["colors"].to(list[dict[str, str]]), lambda c: rx.hstack(
+            rx.box(width="14px", height="14px", background=c["color"], border="1px solid var(--gray-8)",
+                   border_radius="3px", flex_shrink="0"), rx.text(c["name"], size="2"), spacing="2", align="center")),
+        rx.box(_opacity(t["rec_lay_image_opacity"], "image", 100), display=rx.cond(S.recover_image != "", "block", "none")),
+        rx.el.h3(t["layers_basemap"]),
+        rx.select.root(
+            rx.select.trigger(width="100%", aria_label=t["layers_basemap"]),
+            rx.select.content(*[rx.select.item(by_lang({"pt": c["label_pt"], "en": c["label_en"]}, S.lang), value=k)
+                                for k, c in BASEMAPS.items()]),
+            value=S.recover_basemap, on_change=S.set_basemap, size="2"),
+        class_name="rec-layers",
+    )
+
+
 def _files() -> rx.Component:
     t = S.tr
     return rx.box(
@@ -201,6 +263,7 @@ def _panel() -> rx.Component:
         rx.box(rx.text(t["rec_notice"], size="2"), padding="8px 10px", margin="6px 0 10px", border=BORDER,
                border_left="4px solid var(--amber-9)", border_radius="var(--radius-2)"),
         rx.cond(S.has_imovel, rx.link(t["rec_back"], href=S.analysis_href), _p(t["rec_choose"])),
+        rx.box(area(t["map_layers_title"], "layers", _layers("rec-image-panel"), start_open=False), class_name="rec-phone"),
         rx.box(candidate_chooser(), display=["block", "block", "none", "none"]),
         rx.cond(S.has_imovel, rx.fragment(), search_panel()),
         announce(
@@ -226,8 +289,9 @@ def recuperar() -> rx.Component:
                     custom_attrs={"role": "region", "aria-label": by_lang(MAP_LABEL, S.lang)},
                     layers=S.recover_layers, overlays=S.recover_overlays, fit_bounds=S.recover_fit,
                     on_map_click=S.select_at_point, width="100%", height="100%"),
+                map_layers(_layers("rec-image-map"), top="12px"),
                 candidate_chooser(on_map=True),
-                class_name="rec-map",
+                class_name=rx.cond(S.recover_squares, "rec-map", "rec-map rec-no-squares"),
             ),
             _panel(),
             class_name="rec-main", role="main", id=MAIN_ID, tab_index=-1,

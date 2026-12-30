@@ -232,6 +232,19 @@ def find(area: Dict[str, Any]) -> Dict[str, Any]:
     return out
 
 
+def latest(area: Dict[str, Any], family: str = "sentinel", until: str = "") -> Optional[Dict[str, Any]]:
+    """The clearest recent day of one satellite; with ``until`` (ISO), of the year or so before that date."""
+    from .zones import area_ha
+
+    get_ee()
+    import ee
+
+    last = int(until[:4]) if until else dt.date.today().year
+    days = _days(family, last - (1 if until else 2), last, ee.Geometry(area), area_ha(area) * 10_000)
+    best = clearest([d for d in days if not until or d["date"] <= until], newest=True, this_year=last)
+    return _scene(best, family).to_dict() if best else None
+
+
 def scene_spec(scene: Dict[str, Any], area: Dict[str, Any], *, z_index: int = 5) -> Optional[Dict[str, Any]]:
     """The map layer of one scene: that day's pass over the area, in natural colour."""
     cache_key = f"clear:{scene['family']}:{scene['date']}:{area_key(area)}"

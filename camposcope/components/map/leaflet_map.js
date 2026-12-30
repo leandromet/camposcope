@@ -440,6 +440,10 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
               maxZoom: 22,
               zIndex: zIndex,
               crossOrigin: true,
+              // Images of one place: nothing is asked for from far away or outside it.
+              minZoom: spec.min_zoom || 0,
+              ...(spec.bounds ? { bounds: spec.bounds } : {}),
+              className: spec.class_name || "",
             });
         layer.addTo(map);
         registry.set(spec.id, {

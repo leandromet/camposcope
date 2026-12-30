@@ -252,3 +252,40 @@ def test_the_file_says_what_the_page_says(lang, square):
     assert {"N1", "SPRINGS", "RIVERS", "WHERE"} <= set(texts)
     assert rk.render_pdf(rep).startswith(b"%PDF") and b"SPRINGS" in rk.render_html(rep)
     assert F.filename(IMOVEL, "pdf").startswith("camposcope_recuperar_")
+
+
+def test_images_stay_near_the_property(monkeypatch):
+    from camposcope.services import recover_images as I
+    from camposcope.translations import get_translations
+
+    spec = {"id": "x", "url": "u", "opacity": 0.75, "z_index": 10}
+    monkeypatch.setattr(I, "get_ee", lambda: None)
+    monkeypatch.setattr(I, "_classes", lambda year, g: [3, 15])
+    monkeypatch.setattr(I.layers, "mapbiomas_year_spec", lambda year: dict(spec))
+    geom = shapely.geometry.mapping(box(-50, -10, -49.9, -9.9))
+    made = I.build("cover_2008", geom)
+    assert made["spec"]["min_zoom"] >= 10 and made["spec"]["bounds"] == [[pytest.approx(-10.1), pytest.approx(-50.1)],
+                                                                         [pytest.approx(-9.8), pytest.approx(-49.8)]]
+    assert made["spec"]["z_index"] < 10                      # under the CAR outlines
+    monkeypatch.setattr(I.spot, "coverage", lambda g: ({"has_coverage": False}, None))
+    assert I.build("spot", geom) == {"spec": None, "empty": True}
+    with pytest.raises(ValueError):
+        I.build("anything", geom)
+    for lang in ("pt", "en"):
+        assert all(get_translations(lang)["rec_img_" + (k or "none")] for k in ("", *I.IMAGES))
+
+
+def test_the_2008_landsat_day_is_not_after_the_cutoff(monkeypatch):
+    from camposcope.services import clear_scene as C
+
+    monkeypatch.setattr(C, "get_ee", lambda: None)
+    monkeypatch.setitem(__import__("sys").modules, "ee", type("E", (), {"Geometry": staticmethod(lambda g: g)}))
+    seen = {}
+
+    def days(family, first, last, region, area):
+        seen.update(family=family, first=first, last=last)
+        return [{"date": d, "craft": "LANDSAT_5", "snow": 0} for d in ("2008-06-01", "2008-08-01")]
+    monkeypatch.setattr(C, "_days", days)
+    monkeypatch.setattr(C, "clearest", lambda d, **k: d[-1] if d else None)
+    got = C.latest(shapely.geometry.mapping(box(-50, -10, -49.9, -9.9)), "landsat", until="2008-07-22")
+    assert got["date"] == "2008-06-01" and seen == {"family": "landsat", "first": 2007, "last": 2008}

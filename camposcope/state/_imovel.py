@@ -38,6 +38,7 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "car_offline": False, "car_offline_closed": False,
     "recover_problem": "", "recover_data": {}, "recover_picture": {}, "recover_pct": 0.0,
     "recover_species": {}, "recover_species_problem": False,
+    "recover_image": "", "recover_images": {}, "recover_image_failed": False,
     "hansen_error": "", "hansen_loss_rows": [], "hansen_gain_ha": 0.0,
     "hansen_has_run": False, "hansen_provenance": {},
     "biomass_error": "", "biomass_rows": [], "biomass_provenance": {},

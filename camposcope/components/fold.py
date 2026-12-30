@@ -123,8 +123,8 @@ def _summary(title, icon: str, heading) -> rx.Component:
     )
 
 
-def area(title, icon: str, *children, info=None, title_id: str = "", **props) -> rx.Component:
-    """One area of the side panel, open at first."""
+def area(title, icon: str, *children, info=None, title_id: str = "", start_open: bool = True, **props) -> rx.Component:
+    """One area of the side panel, open at first unless told otherwise."""
     heading = rx.el.h2(title, id=title_id) if title_id else rx.el.h2(title)
     return rx.el.details(
         _summary(title, icon, heading),
@@ -132,7 +132,7 @@ def area(title, icon: str, *children, info=None, title_id: str = "", **props) ->
             *([rx.box(_info_icon(info), position="absolute", top="8px", right="12px")] if info is not None else []),
             rx.vstack(*children, spacing="2", width="100%", align_items="stretch"),
             class_name="cs-area-in"),
-        open=True, class_name="cs-area", **props,
+        open=start_open, class_name="cs-area", **props,
     )
 
 
