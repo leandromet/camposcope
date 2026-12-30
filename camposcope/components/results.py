@@ -108,7 +108,7 @@ def _cobertura_chart() -> rx.Component:
         # figure's own `layout.height`), so this is the number that actually
         # controls how much room the wrapped legend gets on a phone.
         chart_box(AppState.history_figure, "cs-plot-cobertura",
-                 "camposcope_cobertura", ["360px", "360px", "260px", "260px"]),
+                 "camposcope_cobertura", ["360px", "360px", "300px", "300px"]),
         spacing="2", width="100%",
     )
 

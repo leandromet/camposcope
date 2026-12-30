@@ -135,6 +135,9 @@ def _style(
         legend=dict(
             orientation="h", yanchor="top", y=-0.14, x=0,
             font=dict(size=9), itemsizing="constant", tracegroupgap=2,
+            # In px. With 14 classes it took half the figure and left the years a thin strip;
+            # past this it scrolls, and the table beside the chart names the classes anyway.
+            maxheight=84,
         ),
         hovermode="x unified",
         # dragmode False + fixedrange on both axes: with the modebar off

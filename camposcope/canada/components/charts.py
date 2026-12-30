@@ -98,7 +98,8 @@ def _style(fig: go.Figure, lang: str, normalise: bool,
         #   being captured as a zoom gesture instead of scrolling past it.
         margin=dict(l=56, r=8, t=8, b=84), height=400,
         legend=dict(orientation="h", yanchor="top", y=-0.14, x=0,
-                   font=dict(size=9), itemsizing="constant", tracegroupgap=2),
+                   font=dict(size=9), itemsizing="constant", tracegroupgap=2,
+                   maxheight=84),          # see the Brazil page's charts.py
         hovermode="x unified",
         dragmode=False,
         # tickangle/tickfont: this was missing here despite the comment

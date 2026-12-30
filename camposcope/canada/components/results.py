@@ -95,7 +95,7 @@ def _cobertura_chart() -> rx.Component:
         # width chart. See the Brazil page's own results.py for the full
         # rationale.
         chart_box(S.history_figure, "ca-plot-cobertura",
-                 "camposcope_ca_cobertura", ["360px", "360px", "260px", "260px"]),
+                 "camposcope_ca_cobertura", ["360px", "360px", "300px", "300px"]),
         spacing="2", width="100%",
     )
 

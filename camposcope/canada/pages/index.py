@@ -500,6 +500,8 @@ def _map() -> rx.Component:
             display=["none", "none", "flex", "flex"],
             position="absolute", bottom="0", left="0", right="0",
             max_height="42vh", overflow_y="auto",
+            # Dragged taller than its content, the map used to show below it.
+            background=rx.cond(S.has_parcel, "var(--color-panel-solid)", "transparent"),
             padding_bottom=rx.cond(S.has_parcel, BADGE_CLEARANCE, "0"),
             flex_direction="column",
             z_index="1000",
