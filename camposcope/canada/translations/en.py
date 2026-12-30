@@ -501,6 +501,14 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- export dialog ------------------------------------------------------------------------ #
     "download_button": "Export",
+    "share_image_title": "Image to share",
+    "share_image_desc": "The main sentence, the numbers then and now, and a map of the region. The image does not identify the place unless you choose so here.",
+    "share_image_named": "Include the property code, boundary and link",
+    "share_image_phone": "For a phone",
+    "share_image_link": "Wide image",
+    "share_image_map": "Map only",
+    "share_image_wait": "Making the image. It takes a few seconds…",
+    "share_image_failed": "The image could not be made. Try again.",
     "export_dialog_title": "Export",
     "export_dialog_desc": "Per-chart PNGs and per-table CSVs are available "
         "from the icon next to each one. A combined workbook and report are "

@@ -50,6 +50,7 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "scene_view": "", "scene_running": False, "scene_note": "", "scene_old": {}, "scene_new": {},
     "scene_specs": {}, "_scene_area": "",
     "heat_running": False, "heat_failed": False, "heat_rows": [], "heat_provenance": {},
+    "share_image_busy": "", "share_image_failed": False, "share_image_named": False,
 }
 
 

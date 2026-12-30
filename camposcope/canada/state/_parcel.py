@@ -639,6 +639,10 @@ class CanadaParcelMixin(rx.State, mixin=True):
         self.heat_rows = []
         self.heat_provenance = {}
 
+        self.share_image_busy = ""
+        self.share_image_failed = False
+        self.share_image_named = False
+
         self.fire_running = False
         self.fire_error = ""
         self.fire_rows = []

@@ -21,6 +21,7 @@ import reflex as rx
 
 from ...state._heat import HeatMixin
 from ...state._scenes import SceneMixin
+from ...state._share_image import ShareImageMixin
 from ._biomass import CanadaBiomassMixin
 from ._cover import CanadaCoverMixin
 from ._export import CanadaExportMixin
@@ -32,6 +33,7 @@ from ._landscape import CanadaLandscapeMixin
 from ._layers import CanadaLayersMixin
 from ._link import CanadaLinkMixin
 from ._parcel import CanadaParcelMixin
+from ._share_image import CanadaShareImageMixin
 from ._transitions import CanadaTransitionsMixin
 from ._ui import CanadaUIMixin
 from ._validation import CanadaValidationMixin
@@ -41,7 +43,8 @@ class CanadaState(CanadaParcelMixin, CanadaLayersMixin, CanadaCoverMixin,
                   CanadaTransitionsMixin, CanadaForestMixin, CanadaBiomassMixin,
                   CanadaFireMixin, CanadaLandscapeMixin, CanadaValidationMixin,
                   CanadaGbifMixin, CanadaExportMixin, CanadaLinkMixin,
-                  SceneMixin, HeatMixin, CanadaHeatViewMixin, CanadaUIMixin, rx.State):
+                  SceneMixin, HeatMixin, CanadaHeatViewMixin, ShareImageMixin,
+                  CanadaShareImageMixin, CanadaUIMixin, rx.State):
     """Root state for the ``/canada`` route."""
 
     @rx.event

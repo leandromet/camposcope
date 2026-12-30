@@ -15,6 +15,7 @@ import plotly.graph_objects as go
 import reflex as rx
 
 from ..state import AppState
+from .share_image import share_image_block
 
 
 def _check(label: str, detail: str, checked, on_change) -> rx.Component:
@@ -155,7 +156,7 @@ def export_dialog() -> rx.Component:
             rx.scroll_area(
                 rx.vstack(
                     rx.hstack(
-                        rx.text(AppState.imovel["cod_imovel"], size="2", weight="bold"),
+                        rx.text(AppState.imovel["cod_imovel"], size="2", weight="bold", word_break="break-all"),
                         rx.spacer(),
                         rx.cond(
                             AppState.has_imovel,
@@ -183,6 +184,7 @@ def export_dialog() -> rx.Component:
 
                     rx.divider(),
                     _report_block(),
+                    share_image_block(AppState, AppState.lang, AppState.imovel["kind"] == "imovel"),
 
                     rx.divider(),
                     _status(),

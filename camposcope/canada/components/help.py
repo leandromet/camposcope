@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ...components.share_image import share_image_block
+
 from ..config.citation import (
     CITATION_TEXT_EN, CITATION_TEXT_PT, DATA_SOURCES_EN, DATA_SOURCES_PT,
 )
@@ -187,7 +189,8 @@ def export_dialog() -> rx.Component:
         rx.dialog.content(
             rx.dialog.title(S.tr["export_dialog_title"]),
             rx.dialog.description(S.tr["export_dialog_desc"], size="2",
-                                  color="var(--gray-11)"),
+                                  color="var(--gray-11)", margin_bottom="0.75rem"),
+            share_image_block(S, S.language, S.parcel["kind"] == "parcel"),
             rx.flex(
                 rx.button(S.tr["close_button"], size="2", variant="soft",
                          on_click=S.set_export_open(False)),
