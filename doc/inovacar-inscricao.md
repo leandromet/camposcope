@@ -19,6 +19,16 @@ API, que o Camposcope não tem.
 
 ---
 
+## Descrição da solução <!-- 991 caracteres -->
+
+O Camposcope ajuda o produtor rural a entender o próprio CAR antes de corrigir. Com o código do imóvel, no celular ou no computador, ele abre o desenho que está no Sicar e lê o cartão "O que conferir no cadastro".
+
+O cartão mostra, em frases simples, os cadastros que estão por cima do desenho, a área declarada ao lado da área medida, a situação do cadastro e a etapa da análise. Cada ponto diz o que fazer e leva ao canal oficial de retificação. Uma folha em PDF reúne o mapa, os pontos e um código QR, para levar ao sindicato ou ao técnico.
+
+Para quem precisa de mais detalhe, o aplicativo mostra o uso da terra de 1985 a 2025 (MapBiomas), a perda de floresta, o fogo, a biomassa e uma imagem de perto de 22/07/2008, data de corte do Código Florestal. A mesma leitura vale para a terra em volta, até 5 km.
+
+O Camposcope é gratuito, não pede conta e tem código aberto. Ele não diz se o imóvel está regular nem envia a retificação: isso continua com o órgão ambiental e nos canais oficiais.
+
 ## Aderência da solução ao desafio <!-- 962 caracteres -->
 
 O Camposcope ajuda o pequeno produtor a entender o próprio CAR antes de corrigir. Com o código do imóvel, no celular, ele vê o cartão "O que conferir no cadastro": vizinhos por cima do desenho, área declarada e área do desenho, situação, etapa da análise e módulos fiscais. Cada ponto vem em frase simples, com o que fazer e o caminho oficial: Central do Proprietário, "Retifique seu CAR" e contato do órgão. Uma folha em PDF leva o mapa, os pontos e um QR para o sindicato ou o técnico, e funciona sem internet. Quem quiser vê a terra perto de 22/07/2008, data de corte do Código Florestal, em imagem SPOT com as datas. As falhas de acessibilidade achadas em auditoria WCAG 2.2 AA foram corrigidas. O código é aberto. Propomos integrá-lo ao Meu Imóvel Rural como módulo: um endereço com o código do CAR já abre o imóvel, e pode ir junto da notificação. A ferramenta não dá parecer, não lê a notificação e não envia a retificação: isso segue nos canais oficiais.
