@@ -55,7 +55,15 @@ MIN_PATCH = 5
 MAX_LINK = 10
 
 RIVERS_URL = "https://geoservicos.ibge.gov.br/geoserver/wfs"
-RIVERS_LAYER = "CCAR:BC250_2019_Trecho_Drenagem_L"
+#: IBGE's finest published rivers in each state: (layer, scale). Elsewhere 1:250,000.
+RIVERS = {
+    "RJ": ("BC25_RJ_2018_EDGV_3.0", 25), "SC": ("bc25_sc_2020", 25),
+    "AC": ("BC100_AC_2023", 100), "AL": ("BC100_AL_2022", 100), "ES": ("BC100_ES", 100),
+    "GO": ("BC100_GO_DF_2022", 100), "DF": ("BC100_GO_DF_2022", 100), "RS": ("BC100_RS_2021", 100),
+    "SE": ("BC100_SE_2019", 100),
+}
+RIVERS_COUNTRY = ("BC250_2023", 250)
+MAX_RIVERS = 8000
 
 NATIVE_SQ, RIVER, LINK, EDGE, USE = "native", "river", "link", "edge", "use"
 KINDS = (NATIVE_SQ, RIVER, LINK, EDGE, USE)
@@ -208,11 +216,26 @@ def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str) -> Dict
     return {n: fine[n].reshape(rows, FINE, cols, FINE).mean((1, 3)).astype("float32") for n in fine.dtype.names}
 
 
-def _fetch_rivers(bounds: Sequence[float]) -> List[Any]:
-    """River lines of IBGE's 1:250,000 base inside ``bounds`` (degrees)."""
+def _fetch_rivers(bounds: Sequence[float], uf: str) -> Tuple[List[Any], int]:
+    """River lines inside ``bounds`` (degrees) and their scale in thousands."""
+    for layer, scale in dict.fromkeys((RIVERS.get(uf, RIVERS_COUNTRY), RIVERS_COUNTRY)):
+        try:
+            lines = _river_layer(layer, bounds)
+        except (requests.RequestException, ValueError) as exc:
+            if scale == RIVERS_COUNTRY[1]:
+                raise
+            logger.warning("%s did not load, using the country's: %s", layer, exc)
+            continue
+        # None at the finer scale may also mean a gap in that map, and a full answer may be cut short.
+        if scale == RIVERS_COUNTRY[1] or 0 < len(lines) < MAX_RIVERS:
+            return lines, scale
+    return [], RIVERS_COUNTRY[1]
+
+
+def _river_layer(layer: str, bounds: Sequence[float]) -> List[Any]:
     r = requests.get(RIVERS_URL, timeout=(6, 20), params={
-        "service": "WFS", "version": "1.0.0", "request": "GetFeature", "typeName": RIVERS_LAYER,
-        "bbox": ",".join(f"{v:.5f}" for v in bounds), "outputFormat": "application/json", "maxFeatures": 5000})
+        "service": "WFS", "version": "1.0.0", "request": "GetFeature", "typeName": f"CCAR:{layer}_Trecho_Drenagem_L",
+        "bbox": ",".join(f"{v:.5f}" for v in bounds), "outputFormat": "application/json", "maxFeatures": MAX_RIVERS})
     r.raise_for_status()
     return [shape(f["geometry"]) for f in r.json().get("features") or [] if f.get("geometry")]
 
@@ -464,7 +487,7 @@ def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
     shares_job = pool.submit(_fetch_shares, x0, y1, cols, rows, epsg)
     pad = AROUND_M / 100_000
     a, b, c, d = here.bounds
-    rivers_job = pool.submit(_fetch_rivers, (a - pad, b - pad, c + pad, d + pad))
+    rivers_job = pool.submit(_fetch_rivers, (a - pad, b - pad, c + pad, d + pad), (uf or "").upper())
     amazon = in_legal_amazon(uf, lat, lon)
     biome_job = pool.submit(_fetch_biome, lat, lon)
     vegetation_job = pool.submit(_fetch_vegetation, geojson) if amazon else None
@@ -472,8 +495,10 @@ def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
     inside = share_inside(geom, x0, y1, cols, rows)
     shares = shares_job.result()
     rivers: Optional[List[Any]]
+    scale = 0
     try:
-        rivers = [transform(forward, r) for r in rivers_job.result()]
+        lines, scale = rivers_job.result()
+        rivers = [transform(forward, r) for r in lines]
     except Exception as exc:                   # noqa: BLE001 - the page says so and goes on
         logger.warning("IBGE rivers did not load: %s", exc)
         rivers = None
@@ -485,6 +510,7 @@ def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
     out = summary(grid, kinds, area_ha(dict(geojson)))
     out.update(reserve=usual_reserve(amazon, vegetation, biome_job.result()),
                biome=biome_job.result(), vegetation=vegetation, rivers_loaded=rivers is not None,
+               rivers_scale=scale, uf=(uf or "").upper(),
                river_km=round(sum(r.intersection(geom).length for r in rivers or []) / 1000, 1),
                picture=picture(grid, kinds), seconds=round(time.monotonic() - started, 1))
     logger.info("Recover: %d squares in %.1fs", cols * rows, out["seconds"])

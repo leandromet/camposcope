@@ -10,6 +10,7 @@ from shapely.geometry import box
 from shapely.ops import transform
 
 from camposcope.services import recover as R
+from camposcope.services import recover_species as Sp
 from camposcope.translations import en, pt
 
 
@@ -128,3 +129,36 @@ def _texts(table):
     if "rec_title" in table:
         return table
     return next(v for v in table.values() if isinstance(v, dict) and "rec_title" in v)
+
+
+def test_only_plants_native_to_the_state_and_the_biome():
+    entry = {"form": "tree", "states": {"PR", "SC"}, "biomes": {"Mata Atlântica"}}
+    assert Sp.native_here(entry, "PR", "Mata Atlântica")
+    assert not Sp.native_here(entry, "BA", "Mata Atlântica")
+    assert not Sp.native_here(entry, "PR", "Pampa")
+    assert not Sp.native_here(None, "PR", "Mata Atlântica") and not Sp.native_here({"form": ""}, "PR", "Mata Atlântica")
+
+
+def test_plant_forms_names_and_one_of_each_genus():
+    assert Sp.plant_form(["Árvore", "Arbusto"]) == "tree" and Sp.plant_form(["Erva"]) == "small"
+    assert Sp.plant_form(["Liana/volúvel/trepadeira"]) == "" and Sp.plant_form(["Erva"], ["Epífita"]) == ""
+    rows = [{"language": "eng", "vernacularName": "x"}, {"language": "por", "vernacularName": "Sangue---de---boi"},
+            {"language": "por", "vernacularName": "ucuuba"}, {"language": "por", "vernacularName": "outra"}]
+    assert Sp.portuguese_name(rows) == "sangue-de-boi, ucuuba"
+    names = [r["name"] for r in Sp.varied([{"name": "Inga edulis"}, {"name": "Inga vera"}, {"name": "Cedrela fissilis"}])]
+    assert names == ["Inga edulis", "Cedrela fissilis"]
+
+
+def test_rivers_fall_back_to_the_country_map(monkeypatch):
+    asked = []
+
+    def layer(name, bounds):
+        asked.append(name)
+        if name.startswith("BC25_"):
+            raise ValueError("no answer")
+        return ["line"]
+
+    monkeypatch.setattr(R, "_river_layer", layer)
+    assert R._fetch_rivers((0, 0, 1, 1), "RJ") == (["line"], 250) and len(asked) == 2
+    assert R._fetch_rivers((0, 0, 1, 1), "SC") == (["line"], 25)
+    assert R._fetch_rivers((0, 0, 1, 1), "BA") == (["line"], 250)

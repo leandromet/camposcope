@@ -15,7 +15,7 @@ import reflex as rx
 from shapely.geometry import shape
 
 from ..report_kit.text import fmt_num
-from ..services import recover
+from ..services import recover, recover_species
 from ..services.uf_lookup import uf_for_point
 from ..translations import get_translations
 from ._proxy import plain
@@ -32,6 +32,9 @@ class RecoverMixin(rx.State, mixin=True):
     recover_picture: Dict[str, Any] = {}
     #: The percentage being compared; starts at the usual one of the place.
     recover_pct: float = 0.0
+    recover_species: Dict[str, Any] = {}
+    recover_species_busy: bool = False
+    recover_species_problem: bool = False
 
     @rx.event(background=True)
     async def run_recover(self):
@@ -64,6 +67,28 @@ class RecoverMixin(rx.State, mixin=True):
             self.recover_picture = data.pop("picture", {})
             self.recover_data = data
             self.recover_pct = data["reserve"]["pct"] if data else 0.0
+        return self.__class__.run_recover_species if data else None
+
+    @rx.event(background=True)
+    async def run_recover_species(self):
+        """After the squares, on its own: it depends on another service and takes longer."""
+        async with self:
+            geojson, data = plain(self.imovel_geojson), plain(self.recover_data)
+            if not geojson or not data or self.recover_species or self.recover_species_busy:
+                return
+            self.recover_species_busy, self.recover_species_problem = True, False
+        found: Dict[str, Any] = {}
+        try:
+            middle = shape(geojson).centroid
+            found = await asyncio.to_thread(recover_species.build, geojson, data["uf"], data["biome"],
+                                            recover.sirgas_utm(middle.x, middle.y))
+        except Exception:                              # noqa: BLE001
+            logger.exception("The species near the property failed")
+        async with self:
+            self.recover_species_busy = False
+            if plain(self.imovel_geojson) != geojson:
+                return self.__class__.run_recover_species
+            self.recover_species, self.recover_species_problem = found, not found
 
     @rx.event
     def retry_recover(self):
@@ -124,6 +149,24 @@ class RecoverMixin(rx.State, mixin=True):
                               "properties": {"role": "picture", **self.recover_picture}})
         return {"type": "FeatureCollection", "features": shapes}
 
+    @rx.var
+    def recover_species_view(self) -> Dict[str, Any]:
+        d = plain(self.recover_species)
+        if not d:
+            return {}
+        t, lang = get_translations(self.lang), self.lang
+
+        def rows(items: List[Dict[str, Any]]) -> List[Dict[str, str]]:
+            return [{"name": x["name"], "common": x["common"], "records": fmt_num(x["records"], 0, lang)}
+                    for x in items]
+
+        biome = self.recover_data.get("biome", "")
+        return {
+            "where": t["rec_sp_where"].format(k=d["km"], u=self.recover_data.get("uf", ""), b=biome),
+            "tree": rows(d["tree"]), "small": rows(d["small"]), "animals": rows(d["animals"]),
+            "none": not d["tree"] and not d["small"], "open": t["rec_sp_open"].format(b=biome) if d["open"] else "",
+        }
+
     @rx.var(cache=False)
     def recover_view(self) -> Dict[str, Any]:
         """Every sentence and number of the panel, ready to show."""
@@ -165,6 +208,8 @@ class RecoverMixin(rx.State, mixin=True):
             "has_options": bool(reserve["unusual"]),
             "strip": t["rec_strip"].format(s=n(d["strip_ha"]), o=n(d["strip_open_ha"]), k=n(d["river_km"]))
             if d["rivers_loaded"] and d["river_km"] else t["rec_strip_none" if d["rivers_loaded"] else "rec_strip_failed"],
+            "protect_note": t["rec_protect_note"].format(
+                s=t["rec_rivers_scale"].format(s=d["rivers_scale"]) if d["rivers_loaded"] else ""),
             "steep": t["rec_steep"].format(a=n(d["steep_ha"]), b=n(d["sloping_ha"])),
             "kinds": [{"name": names[r["kind"]], "color": r["color"], "squares": n(r["squares"], 0),
                        "ha": n(r["ha"])} for r in d["rows"] if r["squares"]],

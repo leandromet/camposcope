@@ -125,7 +125,34 @@ Os outros ficam dentro de "Comparar com outro percentual".
 - O cálculo começa no servidor, quando a página abre e quando um imóvel é escolhido. `on_mount` com `key` não serve: o Reflex não o dispara de novo.
 - Os quadros vão para o mapa como imagem (até 18 kB). Em polígonos eram 670 kB num imóvel de 5.800 ha.
 
-**O que ainda falta saber:** os rios são da BC250 (1:250.000), sem nascentes nem rios pequenos, e a faixa é sempre de 30 m.
+**Rios:** o mapa mais detalhado que o IBGE publica para cada estado: 1:25.000 em RJ e SC; 1:100.000 em AC, AL, DF, ES,
+GO, RS e SE; 1:250.000 (2023) nos outros. A faixa é sempre de 30 m. No teste de Petrópolis, o imóvel passou de nenhum rio para 3,5 km.
+
+**Espécies** (`services/recover_species.py`): registros do GBIF até 10 km do imóvel, ou 50 km quando há poucos.
+Plantas só entram se a Flora e Funga do Brasil as dá como nativas do estado e do bioma, uma por gênero.
+Arbustos e capins aparecem no Pampa, Cerrado, Pantanal e Caatinga. Animais: famílias que comem frutos e espalham sementes.
+
+**O que ainda falta saber:** nascentes, e rios pequenos na maior parte do país.
 O relevo do Copernicus inclui a copa das árvores.
 
-**Próximas etapas:** nascentes e rios mais detalhados, espécies de plantas e animais, PDF, partes declaradas do CAR.
+## FBDS: vale a pena? (30/12/2026)
+
+Vale, começando pelas nascentes. Nada foi baixado: os números vêm da lista de arquivos e do tamanho deles.
+
+- **Uso:** os metadados da FBDS dizem "Restrições Legais: Irrestrito". Não há licença com nome.
+- **Escala e datas:** 1:25.000, de 2013 a 2023, por município. A lista tem 5.481 municípios; 40 sorteados tinham todos a hidrografia.
+- **Tamanho estimado pela amostra de 40:** nascentes, uns 130 MB só com os pontos (1,6 GB com as tabelas); rios, uns 14 GB.
+- **Comparação com nascentes declaradas no CAR (maio de 2025):**
+
+| Município (MT) | FBDS | CAR |
+|---|---|---|
+| Alta Floresta | 8.964 | 9.615 |
+| Canarana | 2.509 | 2.013 |
+| Santa Carmem | 318 | 525 |
+| Sinop | 333 | 769 |
+
+- **Limites:** a comparação é de quantidade, não de posição, e no CAR a mesma nascente pode aparecer em dois imóveis.
+  A densidade varia muito entre municípios (Urubici tem 11.522). Não achamos conferência em campo.
+  A pasta HIDROGRAFIA de Alegrete (RS) não abriu com esse nome.
+
+**Próximas etapas:** nascentes da FBDS, PDF, partes declaradas do CAR.

@@ -22,6 +22,7 @@ CSS = """
   background: var(--color-panel-solid); font-size: 15px; line-height: 1.5; }
 .rec-panel h1 { font-size: 21px; font-weight: 700; line-height: 1.25; }
 .rec-panel h2 { font-size: 16px; font-weight: 700; margin: 22px 0 6px; }
+.rec-panel h3 { font-size: 15px; font-weight: 600; margin: 14px 0 2px; }
 .rec-panel p { margin: 0 0 8px; }
 .rec-soft { color: var(--gray-11); font-size: 14px; }
 .rec-panel table { width: 100%; border-collapse: collapse; font-size: 14px; }
@@ -100,6 +101,42 @@ def _head(*names, right: int) -> rx.Component:
                                   for i, n in enumerate(names)]))
 
 
+def _plant(r) -> rx.Component:
+    return rx.el.tr(rx.el.td(rx.el.i(r["name"]), rx.cond(r["common"], rx.el.span(" ", r["common"], class_name="rec-soft"))),
+                    rx.el.td(r["records"], class_name="rec-n"))
+
+
+def _species_table(title, rows) -> rx.Component:
+    rows = rows.to(list[dict[str, str]])
+    return rx.cond(rows.length() > 0, rx.fragment(
+        rx.el.h3(title),
+        rx.el.table(_head(S.tr["rec_sp_col_name"], S.tr["rec_sp_col_records"], right=1),
+                    rx.el.tbody(rx.foreach(rows, _plant)))))
+
+
+def _species() -> rx.Component:
+    t, d = S.tr, S.recover_species_view
+    return rx.fragment(
+        rx.el.h2(t["rec_h_species"]),
+        announce(
+            rx.cond(S.recover_species_busy, rx.hstack(rx.spinner(), rx.text(t["rec_sp_busy"]), align="center")),
+            rx.cond(S.recover_species_problem, rx.vstack(
+                _p(t["rec_sp_failed"]),
+                rx.button(t["rec_retry"], on_click=S.run_recover_species, variant="soft", color_scheme=ACCENT))),
+        ),
+        rx.cond(d.contains("where"), rx.fragment(
+            _p(d["where"]),
+            rx.cond(d["open"], _p(d["open"])),
+            rx.cond(d["none"], _p(t["rec_sp_none"])),
+            _species_table(t["rec_sp_tree"], d["tree"]),
+            _species_table(t["rec_sp_small"], d["small"]),
+            _species_table(t["rec_sp_animals"], d["animals"]),
+            rx.cond(d["animals"].to(list[dict[str, str]]).length() > 0, _p(t["rec_sp_animals_note"], soft=True)),
+            _p(t["rec_sp_note"], soft=True),
+        )),
+    )
+
+
 def _results() -> rx.Component:
     t = S.tr
     real = S.imovel["kind"] != "square"
@@ -113,7 +150,8 @@ def _results() -> rx.Component:
         rx.el.table(_head(t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"], right=1),
                     rx.el.tbody(rx.foreach(V["kinds"].to(list[dict[str, str]]), _kind))),
         rx.el.h2(t["rec_h_protect"]),
-        _p(V["strip"]), _p(V["steep"]), _p(t["rec_protect_note"], soft=True),
+        _p(V["strip"]), _p(V["steep"]), _p(V["protect_note"], soft=True),
+        _species(),
         rx.cond(real & (V["steps"].to(list[dict[str, str]]).length() > 0), rx.fragment(
             rx.el.h2(t["rec_h_steps"]),
             _p(V["steps_note"], soft=True),
