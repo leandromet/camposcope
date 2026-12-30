@@ -247,13 +247,12 @@ def _place_hits() -> rx.Component:
 def candidate_chooser(on_map: bool = False) -> rx.Component:
     """Shown when a click or coordinate lands on more than one registration.
 
-    Ordered largest-first, and never auto-resolved: choosing for the user would
-    be a silent editorial decision about a legally contested situation
-    (decision D7).
+    The first, the largest, is already open: whoever clicked cannot know which
+    to choose. This box says so and offers the others (decision D7).
 
-    ``on_map``: on a computer the question appears over the map, where the
-    click was. In the side panel it stood above whatever the user had scrolled
-    to, and the click looked as if it had done nothing. The phone sheet keeps
+    ``on_map``: on a computer it appears over the map, where the click was. In
+    the side panel it stood above whatever the user had scrolled to, and the
+    click looked as if it had done nothing. The phone sheet keeps
     its own copy and scrolls to it.
     """
     box = dict(
@@ -282,12 +281,19 @@ def candidate_chooser(on_map: bool = False) -> rx.Component:
                 ),
                 rx.foreach(
                     AppState.candidates,
-                    lambda c: row_button(
-                        rx.text(f"{c['area_declarada_ha']} ha", size="3", weight="bold"),
-                        rx.text(c["condicao"], size="1", color=MUTED),
-                        rx.text(c["cod_imovel"], size="1", font_family="monospace",
-                               style={"overflowWrap": "anywhere"}),
-                        on_click=AppState.choose_candidate(c["cod_imovel"]),
+                    lambda c: rx.cond(
+                        c["cod_imovel"] == AppState.imovel["cod_imovel"],
+                        rx.box(
+                            rx.text(f"{c['area_declarada_ha']} ha", size="2", weight="bold", as_="span"),
+                            rx.text(" · ", AppState.tr["candidates_open"], size="2", as_="span"),
+                            padding="6px 8px", border_left=f"4px solid var(--{ACCENT}-9)",
+                            background="var(--accent-3)", border_radius="var(--radius-2)", aria_current="true",
+                        ),
+                        row_button(
+                            rx.text(f"{c['area_declarada_ha']} ha", size="2", weight="bold"),
+                            rx.text(c["condicao"], size="1", color=MUTED),
+                            on_click=AppState.choose_candidate(c["cod_imovel"]),
+                        ),
                     ),
                 ),
                 spacing="2", width="100%",

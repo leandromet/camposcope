@@ -48,10 +48,8 @@ TRANSLATIONS_PT: dict[str, str] = {
     "search_places_attribution": (
         "Busca de lugares © colaboradores do OpenStreetMap (ODbL)"
     ),
-    "search_candidates_note": (
-        "Mais de um imóvel registrado cobre este ponto. Sobreposições são "
-        "comuns no CAR — escolha qual analisar:"
-    ),
+    "search_candidates_note": "Este ponto tem mais de um cadastro. Abrimos o maior; você pode trocar:",
+    "candidates_open": "aberto agora",
     "echo_codigo": "código CAR",
     "echo_coordenada": "coordenada",
     "echo_municipio": "município",
@@ -487,7 +485,7 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- layers panel (pages/index.py) -------------------------------------- #
     "layers_title": "Camadas",
-    "candidates_close": "Fechar sem escolher",
+    "candidates_close": "Fechar",
     "fold_more": "Ver tudo",
     "fold_less": "Ver menos",
     "layers_basemap": "Imagem de fundo do mapa",

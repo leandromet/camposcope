@@ -75,7 +75,7 @@ def tile_query(path: str) -> str:
     return urlencode({
         "service": "WMS", "version": "1.1.1", "request": "GetMap",
         "layers": f"sicar:sicar_imoveis_{uf}", "styles": "", "format": "image/png",
-        "transparent": "true", "width": 256, "height": 256, "srs": "EPSG:3857",
+        "transparent": "true", "cql_filter": "status_imovel NOT IN ('CA','RE')", "width": 256, "height": 256, "srs": "EPSG:3857",
         "bbox": f"{west},{north - side},{west + side},{north}"})
 
 

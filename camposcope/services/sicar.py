@@ -358,7 +358,13 @@ def by_code(cod_imovel: str) -> Imovel:
                 f"Nenhum imóvel encontrado para o código {code}. "
                 "O CAR pode ter sido cancelado ou o código não existe."
             )
-        return Imovel.from_feature(feats[0], _now())
+        found = Imovel.from_feature(feats[0], _now())
+        if found.status_imovel in vocab.HIDDEN_STATUS:
+            raise SicarError(
+                f"O cadastro {code} foi cancelado ou substituído por uma retificação, "
+                "por isso não é mostrado."
+            )
+        return found
 
     # No TTL: a boundary does not change during a session.
     return _cached(f"code:{code}", None, produce)
@@ -381,7 +387,7 @@ def at_point(lat: float, lon: float, uf: str, *, limit: int = 25) -> List[Imovel
     """
     layer = vocab.layer_for_uf(uf)
     # CQL POINT is (lon lat).
-    cql = f"INTERSECTS({vocab.GEOM_COLUMN}, POINT({lon:.7f} {lat:.7f}))"
+    cql = f"INTERSECTS({vocab.GEOM_COLUMN}, POINT({lon:.7f} {lat:.7f})) AND {vocab.IN_FORCE}"
 
     def produce() -> List[Imovel]:
         data = _get_json(_wfs(
@@ -454,7 +460,7 @@ def overlapping(imovel: Imovel, *, limit: int = 50) -> List[Imovel]:
         data = _get_json(_wfs(
             typeName=vocab.layer_for_uf(imovel.uf),
             maxFeatures=limit if exact else 3 * limit,
-            cql_filter=f"INTERSECTS({vocab.GEOM_COLUMN}, {wkt})",
+            cql_filter=f"INTERSECTS({vocab.GEOM_COLUMN}, {wkt}) AND {vocab.IN_FORCE}",
         ))
         now = _now()
         return [
@@ -483,7 +489,7 @@ def count_in_municipio(uf: str, cod_municipio_ibge: int) -> int:
             "request": "GetFeature",
             "typeNames": vocab.layer_for_uf(uf),
             "resultType": "hits",
-            "cql_filter": f"cod_municipio_ibge={int(cod_municipio_ibge)}",
+            "cql_filter": f"cod_municipio_ibge={int(cod_municipio_ibge)} AND {vocab.IN_FORCE}",
         })
         import re
         m = re.search(r'numberMatched="(\d+)"', r.text)
@@ -520,7 +526,7 @@ def list_in_municipio(
             "startIndex": int(page) * int(page_size),
             "sortBy": sort,
             "propertyName": ",".join(vocab.LIST_ATTRIBUTES),
-            "cql_filter": f"cod_municipio_ibge={int(cod_municipio_ibge)}",
+            "cql_filter": f"cod_municipio_ibge={int(cod_municipio_ibge)} AND {vocab.IN_FORCE}",
         })
         now = _now()
         return [Imovel.from_feature(f, now) for f in data.get("features") or []]
@@ -547,6 +553,7 @@ def wms_layer_spec(uf: str, *, opacity: float = 0.6) -> Dict[str, Any]:
         # the layer also appears for visitors outside Brazil.
         "url": TILE_PATH if SICAR_RELAY else SICAR_WMS,
         "layers": vocab.layer_for_uf(uf),
+        "cql_filter": vocab.IN_FORCE,
         "format": "image/png",
         "transparent": True,
         "version": "1.1.1",

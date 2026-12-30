@@ -11,7 +11,7 @@ alternatives stay.
 | D4 | Which CAR themes | **Property polygons only** — nothing else is public | 1 |
 | D5 | Click → UF routing | **Local IBGE boundary file** | 1 |
 | D6 | Area accounting | **Compute geometrically, show alongside declared** | 2 |
-| D7 | Overlapping registrations | **Show all, choose explicitly, never dissolve** | 1–2 |
+| D7 | Overlapping registrations | **Open the largest, offer the others, never dissolve; hide cancelled and rectified** | 1–2 |
 | D8 | Sankey persistence | **`include_unchanged=True` for Sankey, `False` for matrices** | 4 |
 | D9 | Compliance verdict | **Never** | — |
 | D10 | SPOT 2008 | **Ship it — as imagery + its dates, never as a classification** | 5 |
@@ -116,15 +116,20 @@ four records at hand it is the closer one, though never equal; no official text 
 was found); the local geodetic system follows Incra's Norma Técnica, 3rd ed., item 4.6, at sea level,
 and may be the closest to the title of a certified property; IBGE's Albers stays for zones and analyses.
 
-## D7 — Show overlaps, choose explicitly, never dissolve
+## D7 — Show overlaps, open the largest, offer the others, never dissolve
 
-**Chosen.** A click returning several properties raises a chooser; overlaps with
-neighbouring registrations are listed with their overlapping area.
+**Changed on 30 December 2026.** A click on several registrations opens the first, the largest, and
+brings the map closer. A box over the map says that there are others and lets the user switch.
+Overlaps with neighbouring registrations are listed with their overlapping area.
 
-*Rejected:* taking the largest, the smallest, or the most recent. All three are silent
-editorial decisions about a legally contested situation, and the probe in
-[05](05-sicar-geoserver.md) §5.2 found a two-property overlap on the *first random point
-tried* — this is the normal state of the cadastre, not an edge case.
+*Why it changed:* until then the app asked first and opened nothing. Whoever clicks on the map cannot
+know which one to choose, and the click seemed to do nothing. What keeps it honest is that the box
+always says there is more than one.
+
+**Cancelled (`CA`) and rectified (`RE`) registrations are never shown**, in searches, neighbours, lists,
+counts or the map layer. Many of those pairs were one registration in force over an old, cancelled one.
+Pasting the code of a hidden registration gives a message saying why. On 30 December 2026 `CA` was 16,084
+of 223,028 in Mato Grosso and 2,515 of 131,505 in Espírito Santo; neither had any `RE`.
 
 ## D8 — Sankey persistence flag
 

@@ -653,6 +653,7 @@ class LayersMixin(rx.State, mixin=True):
                 "format": spec["format"],
                 "transparent": spec["transparent"],
                 "version": spec["version"],
+                "cql_filter": spec["cql_filter"],
                 "opacity": spec["opacity"],
                 "attribution": spec["attribution"],
                 "min_zoom": self.car_layer_min_zoom,

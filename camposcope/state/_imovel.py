@@ -204,19 +204,14 @@ class ImovelMixin(rx.State, mixin=True):
                 self.sicar_error = str(exc)
             return
 
-        single_match = len(found) == 1
-        if found and not single_match:
-            # More than one registration covers this point. Present them
-            # all; never take the first (decision D7).
-            async with self:
-                self.searching = False
-                self.candidates = [self._summary(i) for i in found]
-            return
-
         async with self:
             self.searching = False
-            if single_match:
+            if found:
+                # Several registrations can cover the point. Whoever clicked cannot
+                # know which to choose, so the first (the largest) opens and the map
+                # comes closer; the others stay on offer (decision D7).
                 self._adopt(found[0])
+                self.candidates = [self._summary(i) for i in found] if len(found) > 1 else []
             else:
                 # Nothing registered here — fall through to the synthetic
                 # square tier rather than surfacing an error; see
@@ -238,15 +233,17 @@ class ImovelMixin(rx.State, mixin=True):
 
     @rx.event
     def dismiss_candidates(self) -> None:
-        """Close the question without choosing: the open property stays."""
+        """Close the offer: the open property stays."""
         self.candidates = []
 
     @rx.event(background=True)
     async def choose_candidate(self, cod_imovel: str):
-        """Pick one of several overlapping registrations."""
+        """Open another of the registrations offered. The offer stays, to come back.
+        The municipality list uses this too: a property that was not offered ends the offer."""
         async with self:
             self.searching = True
-            self.candidates = []
+            if all(c["cod_imovel"] != cod_imovel for c in self.candidates):
+                self.candidates = []
         try:
             record = await asyncio.to_thread(sicar.by_code, cod_imovel)
         except (ValueError, SicarError) as exc:

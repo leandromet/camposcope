@@ -24,6 +24,12 @@ UFS: List[str] = [
 WORKSPACE = "sicar"
 
 
+#: Registrations that are never shown: cancelled (CA) and replaced by a
+#: rectification (RE). They are no longer in force, and lie under the ones that are.
+HIDDEN_STATUS = ("CA", "RE")
+IN_FORCE = "status_imovel NOT IN ('CA','RE')"
+
+
 def layer_for_uf(uf: str) -> str:
     """``"MT"`` → ``"sicar:sicar_imoveis_mt"``.
 

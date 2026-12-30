@@ -45,10 +45,8 @@ TRANSLATIONS_EN: dict[str, str] = {
     "search_places_attribution": (
         "Place search © OpenStreetMap contributors (ODbL)"
     ),
-    "search_candidates_note": (
-        "More than one registered property covers this point. Overlaps are "
-        "common in the CAR — choose which one to analyse:"
-    ),
+    "search_candidates_note": "This point has more than one registration. The largest is open; you can switch:",
+    "candidates_open": "open now",
     "echo_codigo": "CAR code",
     "echo_coordenada": "coordinate",
     "echo_municipio": "municipality",
@@ -468,7 +466,7 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- layers panel --------------------------------------------------------- #
     "layers_title": "Layers",
-    "candidates_close": "Close without choosing",
+    "candidates_close": "Close",
     "fold_more": "See everything",
     "fold_less": "See less",
     "layers_basemap": "Background image of the map",

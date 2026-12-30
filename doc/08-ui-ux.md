@@ -201,7 +201,7 @@ The target is WCAG 2.2 level AA. The rules are in `components/accessible.py`; `t
   title. One longer than about 20 lines is cut and fades, with "Ver tudo" (`components/fold.py`).
   The CAR disclosure stays outside the area, always visible (constraint C4).
 - **Layers:** a "Camadas" box over the map on a computer; still a group in the sheet on a phone.
-- **Several registrations at one point:** the question appears over the map. In the scrolled side
-  panel nobody saw it, and a click on a larger property seemed to do nothing.
+- **Several registrations at one point:** the largest opens, and a box over the map offers the others
+  ([10](10-open-decisions.md), D7). Before, a question waited in the scrolled side panel, unseen.
 - **Cobertura:** a third for "Antes e agora", two thirds for the yearly chart and its table, when the
   panel is at least 860 px wide; one below the other otherwise.
