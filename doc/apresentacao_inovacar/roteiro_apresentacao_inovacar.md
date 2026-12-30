@@ -6,7 +6,7 @@ protótipo. O que passar de 3 minutos não é visto. Revisto em 30/12/2026.
 ## 1. Vídeo da apresentação
 
 Texto para ler com os slides de [camposcope_inovacar_ptbr.tex](camposcope_inovacar_ptbr.tex).
-São 374 palavras: perto de 2min46s em ritmo calmo (135 palavras por minuto), sem contar as pausas.
+São 384 palavras: perto de 2min50s em ritmo calmo (135 palavras por minuto), sem contar as pausas.
 A estimativa não substitui o cronômetro.
 
 **[slide 1]**
@@ -39,7 +39,7 @@ Não queremos criar mais um caminho paralelo. A proposta é ligar o Camposcope a
 
 **[slide 7]**
 
-O código é aberto: cada estado pode instalar e adaptar. A acessibilidade foi revista, e o próximo passo é testar com quem usa leitor de tela.
+O código é aberto: cada estado pode instalar e adaptar, em cerca de duas semanas de trabalho de um analista. A acessibilidade foi revista, e o próximo passo é testar com quem usa leitor de tela.
 
 Hoje, os quatro aplicativos do nosso portal custam, juntos, cerca de cento e vinte dólares por mês. Em um órgão público, as análises mais pesadas precisam de licença paga. O cartão e a folha funcionam sem elas.
 

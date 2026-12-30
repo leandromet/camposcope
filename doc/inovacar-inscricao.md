@@ -35,9 +35,9 @@ O Camposcope não dá nota nem semáforo ao imóvel. Ele parte de um fato: o CAR
 
 A solução atende imóveis de todos os estados, porque lê o serviço público do Sicar e bases nacionais, como MapBiomas e IBGE. Não pede conta nem instalação. As consultas ao Sicar são guardadas por um tempo e feitas em fila, para não sobrecarregar o serviço. O aplicativo aumenta e reduz o número de máquinas conforme o uso. O limite de hoje é claro: imóvel novo depende de o serviço do Sicar responder. Para grande volume, propomos ler uma cópia oficial dos limites, mantida pelo MGI ou pelo SFB, e gerar as folhas em lote, por município ou por lista de notificados. O código aberto (GPL v3) deixa órgãos estaduais, assistência técnica e universidades instalarem e adaptarem. Os textos ficam separados do programa, o que facilita ajustar a orientação à regra de cada estado. APP e Reserva Legal entram quando houver acesso público ou institucional a essas camadas.
 
-## Viabilidade financeira <!-- 961 caracteres -->
+## Viabilidade financeira <!-- 980 caracteres -->
 
-Implantação: o aplicativo está pronto e o código é aberto, sem licença por usuário. O custo inicial é ligar ao Meu Imóvel Rural, testar com produtores e revisar os textos: [horas x valor]. Operação: o servidor desliga quando ninguém usa e cobra só pelo uso. Hoje os quatro aplicativos do portal custam juntos cerca de US$ 120 por mês. As análises usam o Google Earth Engine. Hoje o projeto usa o acesso não comercial; em operação por um órgão público, é preciso licença comercial. Na tabela do Google lida em 30/12/2026, há plano só por uso, a US$ 0,40 por hora de processamento, e plano básico de US$ 500 por mês. O cartão e a folha não precisam dessas análises: leem o Sicar e saem mesmo sem a imagem de fundo. Assim, o órgão pode começar só com essa parte, sem o custo do Earth Engine, e depois usar mapas públicos do MapBiomas já baixados. Manutenção: atualizar os mapas uma vez por ano e acompanhar mudanças do Sicar, com um desenvolvedor em tempo parcial.
+Implantação: o código é aberto, sem licença por usuário. Instalar leva cerca de duas semanas (80 horas) de um analista, que pode ser da própria equipe de TI do órgão. A ligação ao Meu Imóvel Rural e os testes com produtores ficam na aceleração. Operação: o servidor desliga quando ninguém usa e cobra só pelo uso. Hoje os quatro aplicativos do portal custam juntos cerca de US$ 120 por mês. As análises usam o Google Earth Engine. Hoje o projeto usa o acesso não comercial; em operação por um órgão público, é preciso licença comercial. Na tabela do Google lida em 30/12/2026, há plano só por uso, a US$ 0,40 por hora de processamento, e plano básico de US$ 500 por mês. O cartão e a folha não precisam dessas análises: leem o Sicar e saem mesmo sem a imagem de fundo. O órgão pode começar só com essa parte e depois usar mapas públicos do MapBiomas já baixados. Manutenção: atualizar os mapas uma vez por ano e acompanhar mudanças do Sicar, com um desenvolvedor em tempo parcial.
 
 ---
 
@@ -47,7 +47,7 @@ Implantação: o aplicativo está pronto e o código é aberto, sem licença por
   do envio do `main`. As respostas dizem que existem.
 - **Imagem de 2008 no ar.** Ver se a conta do servidor publicado consegue abrir o conjunto SPOT
   ([12-spot-2008.md](12-spot-2008.md) §2). Se não conseguir, pedir o acesso ao Google ou tirar a frase.
-- **Colchetes:** equipe e horas de implantação.
+- **Colchetes:** equipe.
 - **Integração com o Meu Imóvel Rural** é proposta. Não há acordo com o MGI.
 - **Acessibilidade:** verificada com programa (axe) e só com teclado. Não foi testada com leitor de tela
   nem com pessoas que o usam. Não escrever "em conformidade" antes disso.
@@ -57,6 +57,7 @@ Implantação: o aplicativo está pronto e o código é aberto, sem licença por
 
 - Licença do Earth Engine para governo: https://earthengine.google.com/noncommercial/ e
   https://developers.google.com/earth-engine/guides/transition_to_commercial (lidas em 30/12/2026).
+- Instalação em cerca de duas semanas de um analista (80 horas, a 40 por semana): estimativa do proponente, 30/12/2026.
 - Custo atual, cerca de US$ 120 por mês para os quatro aplicativos juntos: informado pelo proponente em 30/12/2026.
 - Preços: https://cloud.google.com/earth-engine/pricing (lida em 30/12/2026): plano "Limited" só por uso;
   "Basic" US$ 500 por mês; US$ 0,40 por hora de processamento (EECU) nas primeiras 10 mil horas do mês.
