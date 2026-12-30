@@ -1,53 +1,50 @@
 # Camposcope: roteiros dos dois vídeos (InovaCAR)
 
-O edital pede **dois vídeos em mp4, de até 3 minutos cada**: o da apresentação (pitch) e o do
-protótipo. O que passar de 3 minutos não é visto. Revisto em 30/12/2026.
+O edital pede **dois vídeos em mp4, de até 3 minutos cada**: o da apresentação (pitch) e o do protótipo. O que passar de 3 minutos não é visto. Revisto em 30/12/2026.
 
 ## 1. Vídeo da apresentação
 
-Texto para ler com os slides de [camposcope_inovacar_ptbr.tex](camposcope_inovacar_ptbr.tex).
-São 384 palavras: perto de 2min50s em ritmo calmo (135 palavras por minuto), sem contar as pausas.
-A estimativa não substitui o cronômetro.
+Texto para ler com os slides de [camposcope\_inovacar\_ptbr.tex](camposcope_inovacar_ptbr.tex). São 384 palavras: perto de 2min50s em ritmo calmo (135 palavras por minuto), sem contar as pausas. A estimativa não substitui o cronômetro.
 
-**[slide 1]**
+**\[slide 1\]**
 
 Olá. Eu sou Leandro Biondo, e este é o Camposcope. Ele ajuda o produtor rural a entender o próprio CAR antes de corrigir.
 
-**[slide 2]**
+**\[slide 2\]**
 
 Cerca de seiscentos mil cadastros já foram analisados e esperam resposta do produtor. E mais de oitenta por cento dos cadastros são de imóveis pequenos, de até quatro módulos fiscais.
 
 Muita gente para antes de começar. Não sabe o que está no cadastro, o que precisa conferir, nem aonde ir.
 
-**[slide 3]**
+**\[slide 3\]**
 
 Com o código do imóvel, no celular, o produtor vê um cartão em frases simples. Há vizinho por cima do desenho? O tamanho declarado bate com o desenho? Em que etapa está a análise?
 
 Cada ponto diz o que o cadastro mostra e o que fazer. No fim, estão os caminhos oficiais para corrigir. O aplicativo não dá nota nem parecer. Quem decide é o órgão ambiental.
 
-**[slide 4]**
+**\[slide 4\]**
 
 Tudo isso cabe em uma folha. Ela tem o mapa, os pontos para conferir e os passos. Serve sem internet. O produtor leva ao sindicato, à cooperativa ou ao técnico, que abre o mesmo imóvel pelo código QR.
 
-**[slide 5]**
+**\[slide 5\]**
 
 O Código Florestal usa uma data de corte: vinte e dois de julho de 2008. Por isso mostramos uma imagem de satélite daquela época, sempre com o dia da foto, ao lado de uma recente. Ela ajuda a lembrar como era a terra. Não diz se uma área está certa ou errada.
 
-**[slide 6]**
+**\[slide 6\]**
 
 Não queremos criar mais um caminho paralelo. A proposta é ligar o Camposcope ao Meu Imóvel Rural. O endereço com o código do CAR já abre o imóvel certo. Ele pode acompanhar a notificação, e a correção continua no canal oficial.
 
-**[slide 7]**
+**\[slide 7\]**
 
 O código é aberto: cada estado pode instalar e adaptar, em cerca de duas semanas de trabalho de um analista. A acessibilidade foi revista, e o próximo passo é testar com quem usa leitor de tela.
 
-Hoje, os quatro aplicativos do nosso portal custam, juntos, cerca de cento e vinte dólares por mês. Em um órgão público, as análises mais pesadas precisam de licença paga. O cartão e a folha funcionam sem elas.
+Em um órgão público, as análises mais pesadas precisam de licença paga do EarthEngine. O cartão e a folha funcionam sem elas.
 
-**[slide 8]**
+**\[slide 8\]**
 
-Somos quatro: Leandro, que desenvolve o aplicativo, e Clayton, Carlos e Bernardo, no suporte de SIG e dados. Na aceleração, vamos testar com produtores e técnicos, e ligar o aplicativo ao Meu Imóvel Rural, junto com o MGI.
+Somos quatro: Leandro, que desenvolve o aplicativo, e os especialistas Clayton, Carlos  e Bernardo. Na aceleração, vamos testar com produtores e técnicos, e ligar o aplicativo ao Meu Imóvel Rural, junto com o MGI.
 
-**[slide 9]**
+**\[slide 9\]**
 
 Primeiro entender. Depois corrigir. Este é o Camposcope. Obrigado.
 
@@ -58,7 +55,7 @@ Se passar do tempo, corte a segunda parte do slide 7 (custo): ela já está no f
 Gravar a tela do celular, sem música, com voz por cima. Passos e tempo:
 
 | Tempo | Na tela | O que dizer |
-|---|---|---|
+| --- | --- | --- |
 | 0:00 | Endereço com o código abre o imóvel | "Este é o imóvel no mapa, como está no CAR." |
 | 0:20 | Cartão "O que conferir no cadastro" | "O primeiro ponto mostra outros cadastros por cima deste desenho. Embaixo, o que fazer." |
 | 0:55 | Rolar até "Tamanho da terra" | "Aqui estão a área declarada, a do desenho e a medida pelo método do Incra." |
@@ -72,9 +69,8 @@ Gravar a tela do celular, sem música, com voz por cima. Passos e tempo:
 
 - **Publicar a versão nova.** O cartão, a folha e a imagem de 2008 ainda não estão no ar.
 - **Conferir no aplicativo publicado** se a imagem de 2008 abre e se o código QR leva ao imóvel.
-- **Imóvel do vídeo:** o mesmo dos slides, de 61 ha (0,68 módulo fiscal). Os dados do CAR usados são
-  públicos. Não mostrar nome, CPF nem outro dado pessoal ligado ao desenho.
-- Completar os sobrenomes de Clayton, Carlos e Bernardo (capa e slide 8), se quiser.
+- **Imóvel do vídeo:** o mesmo dos slides, de 61 ha (0,68 módulo fiscal). Os dados do CAR usados são públicos. Não mostrar nome, CPF nem outro dado pessoal ligado ao desenho.
+- Completar sobrenomes (capa e slide 8) e papéis (slide 8 e texto) de Clayton, Carlos e Bernardo.
 
 ## De onde vêm os números
 
