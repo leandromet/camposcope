@@ -127,6 +127,7 @@ def cobertura_tab() -> rx.Component:
                 S.has_history,
                 rx.vstack(
                     cover_view.sentence(S),
+                    cover_view.difference(S),
                     split_panel(_cobertura_chart(), _cobertura_table()),
                     spacing="3", width="100%",
                 ),

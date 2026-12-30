@@ -75,3 +75,31 @@ def test_nothing_written_is_a_verdict():
         assert not any(_violations(text) for text in SCHEME.labels[lang].values())
         assert not _violations(_result(rows, lang=lang)["sentence"])
     assert _result([])["sentence"] == ""
+
+
+# --- the property against its surroundings -----------------------------------
+AROUND = (STEADY + _rows("r1", y1985={FOREST: 100}, y2025={FOREST: 10, PASTURE: 90})
+          + _rows("r2", y1985={FOREST: 100, PASTURE: 200}, y2025={FOREST: 90, PASTURE: 210}))
+
+
+def test_the_difference_is_in_points_and_weighs_the_rings_by_area():
+    d = _result(AROUND, lang="en")["difference"]
+    assert d["number"] == "+30.0" and d["unit"] == "percentage points"      # 55 - 100/400
+    assert d["text"] == "Forest in 2025: 55.0% on the property, 25.0% within 5 km around it."
+    assert d["before"] == "In 1985, the difference was +11.0 points."       # 61 - 200/400
+    assert _result(AROUND)["difference"]["number"] == "+30,0"
+
+
+def test_the_three_numbers_agree_as_shown():
+    rows = (_rows("imovel", y2025={FOREST: 2, PASTURE: 1}) + _rows("r1", y2025={FOREST: 1, PASTURE: 6}))
+    d = _result(rows, lang="en")["difference"]
+    assert "66.7%" in d["text"] and "14.3%" in d["text"] and d["number"] == "+52.4" and not d["before"]
+
+
+def test_the_difference_is_the_same_whichever_zone_is_shown():
+    assert _result(AROUND, active="r2")["difference"] == _result(AROUND)["difference"]
+
+
+def test_no_difference_without_a_ring_or_a_year_seen_in_both():
+    assert _result(STEADY)["difference"] == {}
+    assert _result(STEADY + _rows("r1", y2025={CLOUD: 100}))["difference"] == {}

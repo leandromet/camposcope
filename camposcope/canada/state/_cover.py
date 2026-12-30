@@ -53,6 +53,11 @@ class CanadaCoverMixin(rx.State, mixin=True):
     def cover_sentence(self) -> str:
         return self._cover_result()["sentence"]
 
+    @rx.var(cache=True, deps=["history_rows", "zones", "parcel", "language"], auto_deps=False)
+    def cover_difference(self) -> Dict[str, str]:
+        """The property against all the rings together, whichever zone the tab shows."""
+        return self._cover_result()["difference"]
+
     @rx.var
     def history_rows_for_zone(self) -> List[Dict[str, Any]]:
         zone = self.active_zone
