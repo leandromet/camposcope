@@ -40,6 +40,7 @@ def _order_classes(class_ids: List[int]) -> List[int]:
 def land_cover_history_figure(
     rows: List[Dict[str, Any]],
     *,
+    grouped: bool = False,
     lang: str = "pt",
     normalise: bool = False,
     registration_year: Optional[int] = None,
@@ -71,17 +72,23 @@ def land_cover_history_figure(
     years = sorted(sub["year"].unique())
     unit = "%" if normalise else "ha"
 
-    for class_id in _order_classes(sorted(sub["class_id"].unique())):
+    # Groups (config/cover_groups.py) are numbered in stacking order and carry their own name.
+    ids = sorted(sub["class_id"].unique())
+    for class_id in ids if grouped else _order_classes(ids):
         by_year = sub[sub["class_id"] == class_id].set_index("year")
         values = [float(by_year[value_col].get(y, 0.0)) for y in years]
         if not any(values):
             continue
         name = mb.label(int(class_id), lang)
+        color = mb.color(int(class_id))
+        if grouped:
+            name = by_year["class_en" if lang == "en" else "class_pt"].iloc[0]
+            color = by_year["color"].iloc[0]
         fig.add_bar(
             x=years,
             y=values,
             name=name,
-            marker_color=mb.color(int(class_id)),
+            marker_color=color,
             # A thin outline on every segment — not just a stylistic
             # flourish: it draws the left/right edge of each year's column,
             # which is otherwise only implied by bargap between

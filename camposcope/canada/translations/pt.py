@@ -215,6 +215,9 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- Cobertura ------------------------------------------------------------ #
     "tab_cobertura": "Cobertura",
+    "cover_detail": "Classes na tabela e no gráfico",
+    "cover_simple": "Simples",
+    "cover_full": "Completa",
     "cobertura_ano": "Ano",
     "cobertura_classe": "Classe",
     "cobertura_hectares": "Hectares",

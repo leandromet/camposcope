@@ -205,6 +205,9 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- Cobertura (ACI) ----------------------------------------------------- #
     "tab_cobertura": "Cover",
+    "cover_detail": "Classes in the table and chart",
+    "cover_simple": "Simple",
+    "cover_full": "Full",
     "cobertura_ano": "Year",
     "cobertura_classe": "Class",
     "cobertura_hectares": "Hectares",

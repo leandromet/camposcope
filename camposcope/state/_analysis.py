@@ -58,6 +58,33 @@ class AnalysisMixin(rx.State, mixin=True):
     #: table and the map never show two different years at once.
     mapbiomas_layer_year: int = mb.MAPBIOMAS_YEAR_END
 
+    #: The chart and the table in about eight groups instead of the official classes
+    #: (config/cover_groups.py). The map and its legend keep the official classes either way.
+    cover_simple: bool = False
+
+    @rx.event
+    def set_cover_detail(self, value: str | list[str]) -> None:
+        # rx.segmented_control passes str | list[str]
+        self.cover_simple = (value[0] if isinstance(value, list) else value) == "simple"
+
+    def _cover_rows(self) -> List[Dict[str, Any]]:
+        """The active zone's rows, in the detail chosen."""
+        rows = self.history_rows_for_zone
+        return MAPBIOMAS_SCHEME.rows(rows) if self.cover_simple else rows
+
+    def _breakdown(self, rows: List[Dict[str, Any]], year: int, lang: str) -> List[Dict[str, Any]]:
+        """One year's classes, largest first."""
+        rows = [r for r in rows if r["year"] == year]
+        total = sum(r["area_ha"] for r in rows) or 1.0
+        out = [
+            {"class_label": r["class_en" if lang == "en" else "class_pt"], "color": r["color"],
+             "area_ha": round(r["area_ha"], 2),
+             "area_pct": round(100.0 * r["area_ha"] / total, 1)}
+            for r in rows
+        ]
+        out.sort(key=lambda r: r["area_ha"], reverse=True)
+        return out
+
     @rx.var
     def has_history(self) -> bool:
         return bool(self.history_rows)
@@ -84,7 +111,7 @@ class AnalysisMixin(rx.State, mixin=True):
 
     @rx.var(
         cache=True,
-        deps=["history_rows", "active_zone", "mapbiomas_layer_year", "lang"],
+        deps=["history_rows", "active_zone", "mapbiomas_layer_year", "lang", "cover_simple"],
         auto_deps=False,
     )
     def history_table_rows(self) -> List[Dict[str, Any]]:
@@ -95,20 +122,13 @@ class AnalysisMixin(rx.State, mixin=True):
         ``ImovelMixin.disclosure``), invisible to auto-detection — without
         this the table's class names would stick to whichever language was
         active when the property was first loaded."""
-        year = self.mapbiomas_layer_year
-        class_key = "class_en" if getattr(self, "lang", "pt") == "en" else "class_pt"
-        rows = [r for r in self.history_rows_for_zone if r["year"] == year]
-        total = sum(r["area_ha"] for r in rows) or 1.0
-        out = [
-            {
-                "class_label": r[class_key], "color": r["color"],
-                "area_ha": round(r["area_ha"], 2),
-                "area_pct": round(100.0 * r["area_ha"] / total, 1),
-            }
-            for r in rows
-        ]
-        out.sort(key=lambda r: r["area_ha"], reverse=True)
-        return out
+        return self._breakdown(self._cover_rows(), self.mapbiomas_layer_year, getattr(self, "lang", "pt"))
+
+    @rx.var(cache=True, deps=["history_rows", "active_zone", "mapbiomas_layer_year", "lang"], auto_deps=False)
+    def map_legend_rows(self) -> List[Dict[str, Any]]:
+        """What the map shows: always the official classes and colours."""
+        return self._breakdown(self.history_rows_for_zone, self.mapbiomas_layer_year,
+                               getattr(self, "lang", "pt"))
 
     @rx.event
     def set_mapbiomas_layer_year(self, year: str) -> None:
@@ -119,7 +139,7 @@ class AnalysisMixin(rx.State, mixin=True):
 
     @rx.var(
         cache=True,
-        deps=["history_rows", "active_zone", "history_normalise", "imovel", "lang"],
+        deps=["history_rows", "active_zone", "history_normalise", "imovel", "lang", "cover_simple"],
         auto_deps=False,
     )
     def history_figure(self) -> go.Figure:
@@ -132,7 +152,8 @@ class AnalysisMixin(rx.State, mixin=True):
         cannot see — only ``history_normalise`` would be auto-detected.
         """
         return charts.land_cover_history_figure(
-            self.history_rows_for_zone,
+            self._cover_rows(),
+            grouped=self.cover_simple,
             lang=getattr(self, "lang", "pt"),
             normalise=self.history_normalise,
             registration_year=getattr(self, "imovel", {}).get("ano_criacao") or None,

@@ -36,3 +36,13 @@ def difference(S) -> rx.Component:
             border_left=f"3px solid {PROPERTY_COLOR}", padding_left="10px",
         ),
     )
+
+
+def detail_switch(S) -> rx.Component:
+    """About eight groups, or the official classes. Same total either way."""
+    return rx.segmented_control.root(
+        rx.segmented_control.item(S.tr["cover_simple"], value="simple"),
+        rx.segmented_control.item(S.tr["cover_full"], value="full"),
+        value=rx.cond(S.cover_simple, "simple", "full"),
+        on_change=S.set_cover_detail, size="1", aria_label=S.tr["cover_detail"],
+    )

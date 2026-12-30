@@ -278,6 +278,9 @@ TRANSLATIONS_PT: dict[str, str] = {
     "gbif_export_nothing": "Calcule as espécies antes de exportar.",
 
     # --- Cobertura tab ---------------------------------------------------- #
+    "cover_detail": "Classes na tabela e no gráfico",
+    "cover_simple": "Simples",
+    "cover_full": "Completa",
     "cobertura_ano": "Ano",
     "cobertura_classe": "Classe",
     "cobertura_hectares": "hectares",

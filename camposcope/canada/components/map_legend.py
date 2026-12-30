@@ -120,8 +120,8 @@ def _cobertura_legend() -> rx.Component:
             on_change=S.set_aci_layer_year, size="1", width="100%",
         ),
         rx.cond(
-            S.history_table_rows,
-            _class_legend_rows(S.history_table_rows),
+            S.map_legend_rows,
+            _class_legend_rows(S.map_legend_rows),
             rx.text(S.tr["legend_aci_palette"], size="1", color="var(--gray-11)"),
         ),
         spacing="2", width="100%",

@@ -39,6 +39,33 @@ class CanadaCoverMixin(rx.State, mixin=True):
     history_normalise: bool = False
     aci_layer_year: int = mb.ACI_YEAR_END
 
+    #: The chart and the table in about eight groups instead of the official classes
+    #: (config/cover_groups.py). The map and its legend keep the official classes either way.
+    cover_simple: bool = False
+
+    @rx.event
+    def set_cover_detail(self, value: str | list[str]) -> None:
+        # rx.segmented_control passes str | list[str]
+        self.cover_simple = (value[0] if isinstance(value, list) else value) == "simple"
+
+    def _cover_rows(self) -> List[Dict[str, Any]]:
+        """The active zone's rows, in the detail chosen."""
+        rows = self.history_rows_for_zone
+        return ACI_SCHEME.rows(rows) if self.cover_simple else rows
+
+    def _breakdown(self, rows: List[Dict[str, Any]], year: int, lang: str) -> List[Dict[str, Any]]:
+        """One year's classes, largest first."""
+        rows = [r for r in rows if r["year"] == year]
+        total = sum(r["area_ha"] for r in rows) or 1.0
+        out = [
+            {"class_label": r["class_en" if lang == "en" else "class_pt"], "color": r["color"],
+             "area_ha": round(r["area_ha"], 2),
+             "area_pct": round(100.0 * r["area_ha"] / total, 1)}
+            for r in rows
+        ]
+        out.sort(key=lambda r: r["area_ha"], reverse=True)
+        return out
+
     @rx.var
     def has_history(self) -> bool:
         return bool(self.history_rows)
@@ -64,22 +91,16 @@ class CanadaCoverMixin(rx.State, mixin=True):
         return [r for r in self.history_rows if r["zone_key"] == zone]
 
     @rx.var(cache=True,
-            deps=["history_rows", "active_zone", "aci_layer_year", "language"],
+            deps=["history_rows", "active_zone", "aci_layer_year", "language", "cover_simple"],
             auto_deps=False)
     def history_table_rows(self) -> List[Dict[str, Any]]:
-        year = self.aci_layer_year
-        lang = getattr(self, "language", "en")
-        class_key = "class_pt" if lang == "pt" else "class_en"
-        rows = [r for r in self.history_rows_for_zone if r["year"] == year]
-        total = sum(r["area_ha"] for r in rows) or 1.0
-        out = [
-            {"class_label": r[class_key], "color": r["color"],
-             "area_ha": round(r["area_ha"], 2),
-             "area_pct": round(100.0 * r["area_ha"] / total, 1)}
-            for r in rows
-        ]
-        out.sort(key=lambda r: r["area_ha"], reverse=True)
-        return out
+        return self._breakdown(self._cover_rows(), self.aci_layer_year, getattr(self, "language", "en"))
+
+    @rx.var(cache=True, deps=["history_rows", "active_zone", "aci_layer_year", "language"], auto_deps=False)
+    def map_legend_rows(self) -> List[Dict[str, Any]]:
+        """What the map shows: always the official classes and colours."""
+        return self._breakdown(self.history_rows_for_zone, self.aci_layer_year,
+                               getattr(self, "language", "en"))
 
     def set_aci_layer_year(self, year: str) -> None:
         self.aci_layer_year = int(year)
@@ -87,11 +108,12 @@ class CanadaCoverMixin(rx.State, mixin=True):
 
     @rx.var(cache=True,
             deps=["history_rows", "active_zone", "history_normalise", "parcel",
-                  "language"],
+                  "language", "cover_simple"],
             auto_deps=False)
     def history_figure(self) -> go.Figure:
         return charts.land_cover_history_figure(
-            self.history_rows_for_zone,
+            self._cover_rows(),
+            grouped=self.cover_simple,
             lang=getattr(self, "language", "en"),
             normalise=self.history_normalise,
             start_year=getattr(self, "parcel", {}).get("start_year") or None,

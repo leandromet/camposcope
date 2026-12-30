@@ -94,8 +94,8 @@ def _cobertura_legend() -> rx.Component:
             size="1", width="100%",
         ),
         rx.cond(
-            AppState.history_table_rows,
-            _class_legend_rows(AppState.history_table_rows),
+            AppState.map_legend_rows,
+            _class_legend_rows(AppState.map_legend_rows),
             rx.text(AppState.tr["legend_mapbiomas_palette"], size="1",
                    color="var(--gray-11)"),
         ),

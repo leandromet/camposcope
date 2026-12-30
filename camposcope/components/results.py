@@ -96,7 +96,9 @@ def _cobertura_chart() -> rx.Component:
             rx.switch(checked=AppState.history_normalise,
                      on_change=AppState.toggle_history_normalise, size="1"),
             rx.text(AppState.tr["cobertura_percentual"], size="1", color=MUTED),
-            spacing="2", align="center",
+            rx.spacer(),
+            cover_view.detail_switch(AppState),
+            spacing="2", align="center", wrap="wrap", width="100%",
         ),
         # More height below "md" than desktop's 260px: the figure's own
         # legend (charts.py's _style()) can wrap to several rows on a phone-

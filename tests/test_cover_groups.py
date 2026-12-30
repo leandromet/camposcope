@@ -75,3 +75,29 @@ def test_colours_are_told_apart_by_every_kind_of_sight(scheme):
     colors = [COLORS[k] for k in scheme.order]
     assert min(_distance(a, b) for a, b in itertools.combinations(colors, 2)) >= 6
     assert min(_distance(a, b) for a, b in zip(colors, colors[1:])) >= 8
+
+
+@pytest.mark.parametrize("page", ["brazil", "canada"])
+def test_the_chart_and_the_table_agree_in_both_views(page):
+    from types import SimpleNamespace
+
+    if page == "brazil":
+        from camposcope.components.charts import land_cover_history_figure as figure
+        from camposcope.state._analysis import AnalysisMixin as mixin
+        scheme, labels, color = MAPBIOMAS_SCHEME, mb.MAPBIOMAS_LABELS_PT, mb.color
+    else:
+        from camposcope.canada.components.charts import land_cover_history_figure as figure
+        from camposcope.canada.state._cover import CanadaCoverMixin as mixin
+        scheme, labels, color = ACI_SCHEME, aafc.ACI_LABELS_EN, aafc.color
+    english = mb.MAPBIOMAS_LABELS_EN if page == "brazil" else labels
+    full = [{"zone_key": "a", "zone_label": "a", "year": y, "class_id": c, "area_ha": 1.5 + i,
+             "class_pt": labels[c], "class_en": english[c], "color": color(c)}
+            for y in (2001, 2002) for i, c in enumerate(list(labels)[:20])]
+    totals = []
+    for rows, grouped in ((full, False), (scheme.rows(full), True)):
+        fig = figure(rows, grouped=grouped, lang="en")
+        table = mixin._breakdown(SimpleNamespace(), rows, 2002, "en")
+        assert {b.name for b in fig.data} == {r["class_label"] for r in table}
+        assert {b.marker.color for b in fig.data} == {r["color"] for r in table}
+        totals += [sum(b.y[1] for b in fig.data), sum(r["area_ha"] for r in table)]
+    assert totals == pytest.approx([totals[0]] * 4)
