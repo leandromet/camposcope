@@ -42,6 +42,10 @@ CAR map layer     browser ─▶ Camposcope /_car_map.png ─▶ relay ─▶ CA
 | Setting | `CS_SICAR_RELAY` (empty = call the GeoServer directly, as before) |
 | Tests | `tests/test_car_relay.py`, `test_car_tiles.py`, `test_overlap_outline.py` |
 
+**The map images leave out cancelled (`CA`) and rectified (`RE`) registrations**
+([10](10-open-decisions.md), D7), since the relay's third version, on 30 December 2026. Checked in
+Mato Grosso: 7 places with only a cancelled registration are empty, 8 valid ones are drawn.
+
 **It is not an open proxy.**
 
 - The destination is fixed. It accepts only `GetFeature` on a CAR layer, with a filter, and
