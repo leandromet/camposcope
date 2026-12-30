@@ -1,47 +1,64 @@
 # InovaCAR — respostas para o formulário de inscrição (Camposcope)
 
-Rascunho das respostas da página 4 do formulário (escolha do desafio e características da
-solução). Cada resposta está dentro do limite de 1000 caracteres (contagem ao lado do título).
-
+Respostas da página 4 do formulário (escolha do desafio e características da solução), revistas em
+30/12/2026. Cada uma cabe em 1000 caracteres (contagem ao lado do título, com os colchetes).
+**Só falta o que está entre colchetes.** As regras, as notas e o plano estão no repositório de
+estudo, em `premio_inovacar/README.md`.
 
 ---
 
 ## Escolha do desafio
 
-**Desafio 1 — Apoiando produtores/proprietários e possuidores rurais na retificação do CAR.**
+**Desafio 1 — Apoiando produtores rurais na retificação do CAR.**
 
-Por quê: o Camposcope já faz o que o Desafio 1 pede no ponto em que o produtor trava —
-entender o que o próprio cadastro diz e o que aconteceu na terra. Ele mostra as
-sobreposições com outros imóveis, a diferença entre a área declarada e a área do polígono e
-o histórico de uso do solo desde 1985, incluindo imagens de 2008 (marco do Código
-Florestal). Ele não substitui a análise do órgão nem emite parecer, mas informa a
-retificação.
+Por quê: o produtor trava antes de corrigir, quando não entende o que o cadastro diz. O cartão
+"O que conferir no cadastro" e a folha para imprimir respondem a isso.
 
-Alternativa: o **Desafio 3** (acesso aos dados do CAR) também se aplica, porque o aplicativo
-é uma forma de consulta pública ao acervo que não sobrecarrega o GeoServer do SFB (cache e
-uma requisição por gesto do usuário). Se preferir esse enquadramento, as respostas abaixo
-precisam ser reescritas com esse foco.
+O Desafio 3 (acesso aos dados do CAR) não foi escolhido: pediria uma cópia pública dos limites e uma
+API, que o Camposcope não tem.
 
 ---
 
-## Aderência da solução ao desafio <!-- ~960 caracteres -->
+## Aderência da solução ao desafio <!-- 962 caracteres -->
 
-O Camposcope mostra ao produtor, em linguagem clara, o que o CAR registra sobre o imóvel e o que aconteceu na terra. Com o código do imóvel, um clique no mapa ou a busca por município, ele traz o perímetro oficial do SICAR e a ficha cadastral exatamente como consta (condição, status, datas), e aponta onde há trabalho de retificação: sobreposições com imóveis vizinhos, diferença entre a área declarada e a área do polígono, e o uso do solo de 1985 a 2024 (MapBiomas), a perda florestal antes e depois da inscrição (Hansen) e imagens SPOT de 2008, perto do marco de 22/07/2008 do Código Florestal. Um link direto por código de imóvel pode acompanhar uma notificação e levar o produtor ao mesmo mapa visto pelo analista. Os relatórios exportados (PDF, planilha, GeoJSON) citam as fontes e as datas de consulta e servem de apoio na conversa com técnicos de extensão. A ferramenta não emite parecer: informa, para que o produtor retifique com autonomia.
+O Camposcope ajuda o pequeno produtor a entender o próprio CAR antes de corrigir. Com o código do imóvel, no celular, ele vê o cartão "O que conferir no cadastro": vizinhos por cima do desenho, área declarada e área do desenho, situação, etapa da análise e módulos fiscais. Cada ponto vem em frase simples, com o que fazer e o caminho oficial: Central do Proprietário, "Retifique seu CAR" e contato do órgão. Uma folha em PDF leva o mapa, os pontos e um QR para o sindicato ou o técnico, e funciona sem internet. Quem quiser vê a terra perto de 22/07/2008, data de corte do Código Florestal, em imagem SPOT com as datas. As falhas de acessibilidade achadas em auditoria WCAG 2.2 AA foram corrigidas. O código é aberto. Propomos integrá-lo ao Meu Imóvel Rural como módulo: um endereço com o código do CAR já abre o imóvel, e pode ir junto da notificação. A ferramenta não dá parecer, não lê a notificação e não envia a retificação: isso segue nos canais oficiais.
 
-## Capacidade para o desenvolvimento da solução <!-- ~900 caracteres -->
+## Capacidade para o desenvolvimento da solução <!-- 878 caracteres -->
 
-O Camposcope está em funcionamento: as fases 0 a 4 (busca, ficha cadastral, sobreposições, anéis de vizinhança, MapBiomas e transições) estão concluídas, e a fase 5 (Hansen, biomassa, SPOT 2008) está quase pronta. Ele integra uma família de três aplicativos geoespaciais do mesmo desenvolvedor — Yvynation (terras indígenas e unidades de conservação), Naturametrics e Camposcope —, que compartilham código testado, acesso ao Google Earth Engine em nível Partner e publicação no Google Cloud Run. A equipe tem experiência com dados fundiários e socioambientais brasileiros (SICAR, SIGEF, INCRA, IBAMA, MapBiomas) e com relatórios de imóveis rurais para o setor privado [Terra Analytics], além de pesquisa acadêmica em sensoriamento remoto [UBC — confirmar vínculo e título]. O SICAR foi documentado a partir do serviço em produção (camadas, esquema, limites), e há testes automatizados com e sem acesso à rede. [Equipe: nomes, papéis e dedicação.]
+O Camposcope já funciona, com busca, ficha do CAR, sobreposições, uso da terra de 1985 a 2025, perda de floresta, fogo, relatório e o cartão com a folha para o produtor. São 377 testes automáticos. Ele faz parte do portal UmaTerra, com outros três aplicativos de mapas do mesmo desenvolvedor (Naturametrics, Yvynation e Clima), que usam partes em comum. As áreas seguem métodos oficiais: Albers do IBGE nas análises, UTM SIRGAS 2000 na comparação com a área declarada e sistema geodésico local, exigido pelo Incra no georreferenciamento. Para a aceleração, o plano é: testar com produtores e técnicos, testar com leitor de tela, ligar ao Meu Imóvel Rural com o MGI e revisar os textos com quem usa. [Equipe: nome, papel, experiência e horas por semana de cada pessoa. Leandro Biondo: desenvolvimento e geoprocessamento; confirmar vínculo com a UBC e trabalhos com dados do CAR.]
 
-## Criatividade e inovação da solução <!-- ~960 caracteres -->
+## Criatividade e inovação da solução <!-- 893 caracteres -->
 
-As ferramentas usuais tratam o polígono do CAR como verdade e devolvem um semáforo de conformidade. O Camposcope parte de outro princípio: o CAR é autodeclaratório, e o perímetro é um dado a examinar, não um dado de entrada. Por isso ele mostra as sobreposições em vez de dissolvê-las, compara a área declarada com a área calculada e mantém a condição cadastral sem reescrevê-la. Três escolhas de método são novas: a data de inscrição do imóvel divide as séries históricas em antes e depois do CAR; anéis de vizinhança de 500 m, 2 km e 5 km servem de grupo de comparação, separando o que é do imóvel do que é da região; e as imagens SPOT de 2008 são mostradas com a data de aquisição de cada pixel, sem classificar área consolidada. Todo o processamento roda sob demanda no Earth Engine, em uma única consulta por imóvel para 40 anos e todas as zonas, sem baixar nem guardar dados, e cada resultado leva a procedência das fontes.
+O Camposcope não dá nota nem semáforo ao imóvel. Ele parte de um fato: o CAR é declarado pelo próprio produtor, e o desenho é um dado a conferir. Por isso mostra as sobreposições, mede o desenho e repete a condição do cadastro como o órgão escreveu. O método tem quatro pontos. Primeiro, o mesmo dado serve a dois leitores: o cartão em frases simples para o produtor e as análises completas para o técnico. Segundo, a área aparece como declarada, em UTM e no método do Incra, para comparar com o documento da terra. Terceiro, a imagem de 2008 nunca aparece sem a data: o aplicativo lê o dia em que cada parte foi fotografada e avisa quando foi depois de 22/07/2008. Quarto, faixas de 500 m, 2 km e 5 km em volta do imóvel mostram se a mudança foi só ali ou na região toda. Quando um serviço não responde, a página diz isso, em vez de mostrar resultado vazio. Cada número leva a fonte e a data.
 
-## Potencial de escala <!-- ~930 caracteres -->
+## Potencial de escala <!-- 863 caracteres -->
 
-A solução já cobre todo o Brasil: consulta o GeoServer público do SICAR em todas as UFs e usa bases nacionais (MapBiomas, IBGE) e globais (Hansen, ESA CCI, Sentinel-2, Landsat). Basta um código CAR, uma coordenada ou um município para usar; não exige cadastro, instalação nem treinamento em SIG, e funciona no celular. A interface tem português e inglês, e a arquitetura de traduções aceita outros idiomas. O código é aberto (GPL v3) e os resultados são CC BY 4.0, o que permite que órgãos estaduais, a ATER e universidades o hospedem e adaptem. O mesmo motor já roda em outros contextos — territórios indígenas e áreas protegidas no Brasil e no Canadá, e pontos arbitrários —, o que mostra que o método se transfere. Os próximos passos de escala são as camadas de APP e Reserva Legal, quando estiverem disponíveis em serviço público, e a análise em lote por município, com limite de requisições para proteger a infraestrutura do SICAR.
+A solução atende imóveis de todos os estados, porque lê o serviço público do Sicar e bases nacionais, como MapBiomas e IBGE. Não pede conta nem instalação. As consultas ao Sicar são guardadas por um tempo e feitas em fila, para não sobrecarregar o serviço. O aplicativo aumenta e reduz o número de máquinas conforme o uso. O limite de hoje é claro: imóvel novo depende de o serviço do Sicar responder. Para grande volume, propomos ler uma cópia oficial dos limites, mantida pelo MGI ou pelo SFB, e gerar as folhas em lote, por município ou por lista de notificados. O código aberto (GPL v3) deixa órgãos estaduais, assistência técnica e universidades instalarem e adaptarem. Os textos ficam separados do programa, o que facilita ajustar a orientação à regra de cada estado. APP e Reserva Legal entram quando houver acesso público ou institucional a essas camadas.
 
-## Viabilidade financeira <!-- ~980 caracteres; o formulário não informa limite -->
+## Viabilidade financeira <!-- 910 caracteres -->
 
-O custo de operação é baixo e previsível. O aplicativo roda em contêiner no Google Cloud Run, que escala até zero: sem uso, não há instâncias cobradas, e o custo cresce com o número de consultas, não com uma licença. Não há base de dados própria para manter: o perímetro vem do SICAR no momento da consulta, com cache, e as análises são calculadas sob demanda no Earth Engine, sem armazenar acervos. O código é aberto (GPL v3), sem licença por usuário nem dependência de fornecedor; o órgão pode hospedá-lo em nuvem pública, na própria infraestrutura ou por meio de parceiro, e trocar de fornecedor quando quiser. O Earth Engine é gratuito para uso não comercial, governamental e de pesquisa, condição compatível com a gestão pública do CAR [confirmar enquadramento do órgão com o Google]. A manutenção limita-se à atualização anual das coleções (MapBiomas, Hansen) e a ajustes no SICAR, tarefas que exigem um desenvolvedor em tempo parcial, não uma equipe dedicada.
+Implantação: o aplicativo está pronto e o código é aberto, sem licença por usuário. O custo inicial é ligar ao Meu Imóvel Rural, testar com produtores e revisar os textos: [horas x valor]. Operação: o servidor desliga quando ninguém usa e cobra só pelo uso: [valor mensal da fatura]. As análises usam o Google Earth Engine. Hoje o projeto usa o acesso não comercial; em operação por um órgão público, é preciso licença comercial. Na tabela do Google lida em 30/12/2026, há plano só por uso, a US$ 0,40 por hora de processamento, e plano básico de US$ 500 por mês. O cartão e a folha não precisam dessas análises: leem o Sicar e saem mesmo sem a imagem de fundo. Assim, o órgão pode começar só com essa parte, sem o custo do Earth Engine, e depois usar mapas públicos do MapBiomas já baixados. Manutenção: atualizar os mapas uma vez por ano e acompanhar mudanças do Sicar, com um desenvolvedor em tempo parcial.
 
 ---
+
+## Conferir antes de enviar
+
+- **Publicar o aplicativo.** O cartão, a folha, a imagem de 2008 e a acessibilidade só estão no ar depois
+  do envio do `main`. As respostas dizem que existem.
+- **Imagem de 2008 no ar.** Ver se a conta do servidor publicado consegue abrir o conjunto SPOT
+  ([12-spot-2008.md](12-spot-2008.md) §2). Se não conseguir, pedir o acesso ao Google ou tirar a frase.
+- **Colchetes:** equipe, horas de implantação e valor mensal do servidor.
+- **Integração com o Meu Imóvel Rural** é proposta. Não há acordo com o MGI.
+- **Acessibilidade:** verificada com programa (axe) e só com teclado. Não foi testada com leitor de tela
+  nem com pessoas que o usam. Não escrever "em conformidade" antes disso.
+- **Número de testes** (377): são os da rodada padrão; atualizar se mudar.
+
+## De onde vêm os fatos
+
+- Licença do Earth Engine para governo: https://earthengine.google.com/noncommercial/ e
+  https://developers.google.com/earth-engine/guides/transition_to_commercial (lidas em 30/12/2026).
+- Preços: https://cloud.google.com/earth-engine/pricing (lida em 30/12/2026): plano "Limited" só por uso;
+  "Basic" US$ 500 por mês; US$ 0,40 por hora de processamento (EECU) nas primeiras 10 mil horas do mês.
+- Área em Albers: IBGE, Áreas Territoriais 2024, Apêndice B. Sistema geodésico local: Incra, Norma Técnica
+  para Georreferenciamento de Imóveis Rurais, 3ª edição, item 4.6.
+- Uso da terra de 1985 a 2025: MapBiomas, Coleção 11.
