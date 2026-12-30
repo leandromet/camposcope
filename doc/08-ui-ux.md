@@ -194,3 +194,14 @@ The target is WCAG 2.2 level AA. The rules are in `components/accessible.py`; `t
 - Everything a mouse does, the keyboard does: results are buttons, the phone sheet takes arrows, Enter and Space, and the map is never the only way to choose a property.
 - Files shared with the other platforms are not edited here; their contrast and focus are set by the CSS in `accessible.py`.
 - Checked on 2026-12-30 with axe in 16 states (Brazil, Canada, walkthrough; 1366, 390 and 320 px), a keyboard walk-through and wider text spacing. Not checked: a real screen reader, and people who use one.
+
+## Layout since 30 December 2026
+
+- **Side panel:** each area (what to check, property, municipality, zones) opens and closes by its
+  title. One longer than about 20 lines is cut and fades, with "Ver tudo" (`components/fold.py`).
+  The CAR disclosure stays outside the area, always visible (constraint C4).
+- **Layers:** a "Camadas" box over the map on a computer; still a group in the sheet on a phone.
+- **Several registrations at one point:** the question appears over the map. In the scrolled side
+  panel nobody saw it, and a click on a larger property seemed to do nothing.
+- **Cobertura:** a third for "Antes e agora", two thirds for the yearly chart and its table, when the
+  panel is at least 860 px wide; one below the other otherwise.

@@ -130,7 +130,7 @@ def _style(
         # to size itself against, so "big enough for the narrowest case" is
         # the only number that is safe everywhere; desktop just ends up with
         # a little unused space below a short legend instead of a cramped one.
-        margin=dict(l=56, r=8, t=8, b=84),
+        margin=dict(l=56, r=8, t=22, b=84),
         height=400,
         legend=dict(
             orientation="h", yanchor="top", y=-0.14, x=0,

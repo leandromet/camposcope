@@ -101,5 +101,5 @@ def transitions_tab() -> rx.Component:
             f"{AppState.tr['transicoes_min_gap_note_suffix']}",
             size="1", color=MUTED,
         ),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )

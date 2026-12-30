@@ -62,5 +62,5 @@ def heat_tab(S, chart_box, wrap_id: str, filename: str) -> rx.Component:
             ),
         ),
         rx.text(S.tr["heat_source"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )

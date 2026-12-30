@@ -236,6 +236,11 @@ class ImovelMixin(rx.State, mixin=True):
                rx.call_script(
                    "window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
+    @rx.event
+    def dismiss_candidates(self) -> None:
+        """Close the question without choosing: the open property stays."""
+        self.candidates = []
+
     @rx.event(background=True)
     async def choose_candidate(self, cod_imovel: str):
         """Pick one of several overlapping registrations."""

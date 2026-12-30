@@ -487,6 +487,9 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- layers panel (pages/index.py) -------------------------------------- #
     "layers_title": "Camadas",
+    "candidates_close": "Fechar sem escolher",
+    "fold_more": "Ver tudo",
+    "fold_less": "Ver menos",
     "layers_basemap": "Imagem de fundo do mapa",
     "layers_loading": "Carregando camada…",
     "layers_spot_hint": "Verificação de cobertura e datas: aba Floresta.",

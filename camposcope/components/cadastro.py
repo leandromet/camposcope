@@ -15,6 +15,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..state import AppState
+from .fold import area, fold
 from .layout import BORDER, MUTED, section
 
 
@@ -116,86 +117,50 @@ def _overlaps() -> rx.Component:
 
 
 def _imovel_details_card() -> rx.Component:
-    """A real CAR record. The código row and the disclosure box stay outside
-    the accordion below as the always-visible summary — código is the
-    identifier someone scans for, and the disclosure is permanent and
-    non-dismissible by constraint C4 (see the module docstring). Everything
-    in between (município, area, módulos fiscais, tipo, status, condição,
-    dates, overlaps) is the dense field dump that made this card feel
-    cramped once populated, so it goes in one accordion, mirroring
-    naturametrics' own IFN-filters accordion — open by default, unlike
-    IFN's, since this is the literal payload of the click the user just
-    made, not an optional refinement."""
-    return section(
-        AppState.tr["cadastro_title"],
-        _row(AppState.tr["cadastro_codigo"], AppState.imovel["cod_imovel"],
-             mono=True),
-        rx.accordion.root(
-            rx.accordion.item(
-                rx.accordion.header(
-                    rx.accordion.trigger(
-                        rx.hstack(
-                            rx.icon("list", size=13),
-                            rx.text(AppState.tr["cadastro_details_toggle"],
-                                   size="1", weight="medium"),
-                            spacing="2", align="center",
-                        ),
-                    ),
+    """A real CAR record: the fields in an area that opens and closes, and
+    the disclosure outside it, because the disclosure is permanent and
+    non-dismissible by constraint C4 (see the module docstring)."""
+    return rx.box(
+        area(
+            AppState.tr["cadastro_title"], "file-text",
+            fold(rx.vstack(
+                rx.box(
+                    rx.text(AppState.tr["cadastro_codigo"], size="1", color=MUTED),
+                    rx.text(AppState.imovel["cod_imovel"], size="1", font_family="monospace",
+                            style={"overflowWrap": "anywhere"}),
                 ),
-                rx.accordion.content(
-                    rx.vstack(
-                        _row(AppState.tr["cadastro_municipio"],
-                             f"{AppState.imovel['municipio']} / {AppState.imovel['uf']}"),
-                        _area_block(),
-                        _row(AppState.tr["cadastro_modulos_fiscais"],
-                             AppState.imovel["m_fiscal"]),
-                        _row(AppState.tr["cadastro_tipo"], AppState.imovel["tipo_imovel"]),
-                        _row(AppState.tr["cadastro_status"], AppState.imovel["status_imovel"]),
-                        # Verbatim, in full, no truncation, no icon, no
-                        # colour (C4). Only the LABEL "Condição" is
-                        # translated — the value never is.
-                        rx.vstack(
-                            rx.text(AppState.tr["cadastro_condicao"], size="1",
-                                   color=MUTED),
-                            rx.text(AppState.imovel["condicao"], size="1"),
-                            spacing="1", width="100%", align_items="start",
-                        ),
-                        _row(AppState.tr["cadastro_registrado_em"],
-                             AppState.imovel["dat_criacao"]),
-                        _row(AppState.tr["cadastro_atualizado_em"],
-                             rx.cond(AppState.imovel["data_atualizacao"],
-                                     AppState.imovel["data_atualizacao"],
-                                     AppState.tr["cadastro_nao_informada"])),
-                        _overlaps(),
-                        spacing="2", width="100%", padding_top="0.25rem",
-                    ),
-                    # Radix's own AccordionContent bakes in
-                    # `padding_x: var(--space-4)` (16px) — stacked on top of
-                    # the sidebar's own 16px, every row in here was sitting
-                    # 32px from the edge instead of 16px like the código row
-                    # and disclosure box just outside this accordion, which
-                    # is what read as a sudden, inconsistent indent/squeeze
-                    # once the accordion was added. Zeroing it here keeps
-                    # this content flush with the rest of the card.
-                    padding_x="0",
+                _row(AppState.tr["cadastro_municipio"],
+                     f"{AppState.imovel['municipio']} / {AppState.imovel['uf']}"),
+                _area_block(),
+                _row(AppState.tr["cadastro_modulos_fiscais"],
+                     AppState.imovel["m_fiscal"]),
+                _row(AppState.tr["cadastro_tipo"], AppState.imovel["tipo_imovel"]),
+                _row(AppState.tr["cadastro_status"], AppState.imovel["status_imovel"]),
+                # Verbatim, in full, no truncation, no icon, no colour (C4).
+                # Only the LABEL "Condição" is translated — the value never is.
+                rx.vstack(
+                    rx.text(AppState.tr["cadastro_condicao"], size="1", color=MUTED),
+                    rx.text(AppState.imovel["condicao"], size="1"),
+                    spacing="1", width="100%", align_items="start",
                 ),
-                value="detalhes",
-            ),
-            type="single", collapsible=True, variant="ghost", width="100%",
-            # `default_value`, not `value` — the latter makes this a
-            # CONTROLLED accordion, and with no `on_change` wired to update
-            # it, Radix has nothing to change it TO when the trigger is
-            # clicked, so it would render open and simply never close.
-            # `default_value` only sets the *initial* state; the accordion
-            # still manages its own open/closed state after that.
-            default_value="detalhes",
+                _row(AppState.tr["cadastro_registrado_em"],
+                     AppState.imovel["dat_criacao"]),
+                _row(AppState.tr["cadastro_atualizado_em"],
+                     rx.cond(AppState.imovel["data_atualizacao"],
+                             AppState.imovel["data_atualizacao"],
+                             AppState.tr["cadastro_nao_informada"])),
+                # The fields always fit; what can be long is this list.
+                _overlaps(),
+                spacing="2", width="100%",
+            )),
         ),
         # Permanent and non-dismissible. This is the whole posture of the
         # app in one line (constraint C4). AppState.disclosure already
         # reads config/sicar.py's DISCLOSURE_PT/DISCLOSURE_EN directly —
         # the one legal statement, not duplicated into this table.
-        rx.text(AppState.tr["address_notice"], size="1", color=MUTED),
+        rx.text(AppState.tr["address_notice"], size="1", color=MUTED, margin_top="6px"),
         _disclosure_box(AppState.disclosure),
+        width="100%",
     )
 
 
@@ -228,15 +193,15 @@ def cadastral_card() -> rx.Component:
 def zones_panel() -> rx.Component:
     return rx.cond(
         AppState.zones,
-        section(
-            AppState.tr["zonas_title"],
+        area(
+            AppState.tr["zonas_title"], "circle-dot-dashed",
             rx.foreach(
                 AppState.zones,
                 lambda z: rx.hstack(
                     rx.text(z["zone_label"], size="1"),
                     rx.spacer(),
                     rx.text(f"{z['area_ha']} ha", size="1", color=MUTED),
-                    width="100%",
+                    width="100%", padding_right="26px",
                 ),
             ),
             info=AppState.tr["zonas_note"],

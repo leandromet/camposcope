@@ -19,7 +19,8 @@ import reflex as rx
 from ..config.datasets import TERRITORIOS
 from ..state import AppState
 from .accessible import announce, row_button
-from .layout import BORDER, MUTED, section
+from .fold import area
+from .layout import ACCENT, BORDER, MUTED, section
 
 #: One colour per resolver, so the echo line is scannable without being read.
 _ECHO_COLOR = {
@@ -243,36 +244,56 @@ def _place_hits() -> rx.Component:
     )
 
 
-def candidate_chooser() -> rx.Component:
+def candidate_chooser(on_map: bool = False) -> rx.Component:
     """Shown when a click or coordinate lands on more than one registration.
 
     Ordered largest-first, and never auto-resolved: choosing for the user would
     be a silent editorial decision about a legally contested situation
     (decision D7).
+
+    ``on_map``: on a computer the question appears over the map, where the
+    click was. In the side panel it stood above whatever the user had scrolled
+    to, and the click looked as if it had done nothing. The phone sheet keeps
+    its own copy and scrolls to it.
     """
+    box = dict(
+        position="absolute", top="12px", left="50%", transform="translateX(-50%)",
+        width="min(380px, calc(100% - 24px))", max_height="calc(100% - min(var(--cs-foot, 0px), 45vh) - 40px)",
+        overflow_y="auto", z_index="996", padding="12px 14px",
+        background="var(--color-panel-solid)", border=f"2px solid var(--{ACCENT}-9)",
+        border_radius="var(--radius-3)", box_shadow="0 4px 18px rgba(0,0,0,.35)",
+        display=["none", "none", "block", "block"], class_name="cs-choose",
+    ) if on_map else dict(
+        width="100%", padding_y="8px",
+        on_mount=rx.call_script(
+            "document.querySelectorAll('.cs-choose-sheet').forEach(function(e){e.scrollIntoView({block:'nearest'})})"),
+        class_name="cs-choose-sheet",
+    )
     return rx.cond(
         AppState.candidates,
-        rx.vstack(
-            rx.text(
-                AppState.tr["search_candidates_note"],
-                size="1", weight="medium",
-            ),
-            rx.foreach(
-                AppState.candidates,
-                lambda c: row_button(
-                    rx.text(c["cod_imovel"], size="1", font_family="monospace",
-                           style={"overflowWrap": "anywhere"}),
-                    rx.hstack(
-                        rx.text(f"{c['area_declarada_ha']} ha", size="1",
-                                weight="bold"),
-                        rx.text(c["condicao"], size="1", color=MUTED),
-                        spacing="2", wrap="wrap",
-                    ),
-                    on_click=AppState.choose_candidate(c["cod_imovel"]),
+        rx.box(
+            rx.vstack(
+                rx.hstack(
+                    rx.text(AppState.tr["search_candidates_note"], size="2", weight="medium", flex="1"),
+                    rx.el.button(rx.icon("x", size=18, aria_hidden="true"), type="button", class_name="cs-plain",
+                                 on_click=AppState.dismiss_candidates, aria_label=AppState.tr["candidates_close"],
+                                 min_width="28px", min_height="28px"),
+                    align="start", spacing="2", width="100%",
                 ),
+                rx.foreach(
+                    AppState.candidates,
+                    lambda c: row_button(
+                        rx.text(f"{c['area_declarada_ha']} ha", size="3", weight="bold"),
+                        rx.text(c["condicao"], size="1", color=MUTED),
+                        rx.text(c["cod_imovel"], size="1", font_family="monospace",
+                               style={"overflowWrap": "anywhere"}),
+                        on_click=AppState.choose_candidate(c["cod_imovel"]),
+                    ),
+                ),
+                spacing="2", width="100%",
             ),
-            spacing="2",
-            width="100%",
+            role="region", aria_live="polite", aria_label=AppState.tr["search_candidates_note"],
+            **box,
         ),
     )
 
@@ -281,8 +302,8 @@ def municipio_browser() -> rx.Component:
     """A paged, geometry-less list of one município's registrations."""
     return rx.cond(
         AppState.municipio_list,
-        section(
-            AppState.tr["municipio_browser_title"],
+        area(
+            AppState.tr["municipio_browser_title"], "list",
             rx.hstack(
                 rx.text(
                     f"{AppState.municipio_total} {AppState.tr['municipio_browser_total']}",

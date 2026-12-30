@@ -98,3 +98,17 @@ def then_and_now(S, chart_box, wrap_id: str, filename: str) -> rx.Component:
             spacing="1", width="100%",
         ),
     )
+
+
+def overview(S, chart_box, wrap_id: str, filename: str, years: rx.Component) -> rx.Component:
+    """On a computer, a third for the two ends of the series and two thirds for ``years``, the chart
+    of every year beside its table, under one line of reading. Narrower, one below the other
+    (components/fold.py has the style)."""
+    return rx.el.div(
+        rx.el.div(
+            rx.box(sentence(S)), rx.box(difference(S)),
+            rx.box(then_and_now(S, chart_box, wrap_id, filename)), rx.box(years),
+            class_name="cs-cover-grid",
+        ),
+        class_name="cs-cover",
+    )

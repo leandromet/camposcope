@@ -128,13 +128,8 @@ def cobertura_tab() -> rx.Component:
             ),
             rx.cond(
                 S.has_history,
-                rx.vstack(
-                    cover_view.sentence(S),
-                    cover_view.difference(S),
-                    cover_view.then_and_now(S, chart_box, "ca-plot-then-now", "camposcope_ca_then_and_now"),
-                    split_panel(_cobertura_chart(), _cobertura_table()),
-                    spacing="3", width="100%",
-                ),
+                cover_view.overview(S, chart_box, "ca-plot-then-now", "camposcope_ca_then_and_now",
+                                    split_panel(_cobertura_chart(), _cobertura_table(), chart_width="58%")),
                 rx.center(
                     rx.text(S.tr["cobertura_empty"], size="2", color=MUTED),
                     height="200px",
@@ -143,7 +138,7 @@ def cobertura_tab() -> rx.Component:
         ),
         _map_layer_note(),
         rx.text(S.tr["cobertura_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -218,7 +213,7 @@ def transitions_tab() -> rx.Component:
             f"{S.tr['transicoes_min_gap_note_suffix']}",
             size="1", color=MUTED,
         ),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -370,7 +365,7 @@ def floresta_tab() -> rx.Component:
         _stand_age_section(),
         _map_layer_note(),
         rx.text(S.tr["floresta_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -438,7 +433,7 @@ def biomassa_tab() -> rx.Component:
         _map_layer_note(),
         rx.text(S.tr["biomassa_canada_note"], size="1", color=MUTED),
         rx.text(S.tr["biomassa_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -613,7 +608,7 @@ def paisagem_tab() -> rx.Component:
         rx.text(S.tr["paisagem_legend_note"], size="1", color=MUTED),
         _map_layer_note(),
         rx.text(S.tr["paisagem_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -765,7 +760,7 @@ def fogo_tab() -> rx.Component:
             ("aci", _aci_burn_section()),
             _modis_section(),
         ),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -931,7 +926,7 @@ def gbif_tab() -> rx.Component:
                   color_scheme="blue"),
         _map_layer_note(),
         rx.text(S.tr["gbif_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 

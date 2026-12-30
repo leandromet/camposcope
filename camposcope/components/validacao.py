@@ -183,5 +183,5 @@ def validacao_tab() -> rx.Component:
             _ibge_section(),
         ),
         rx.text(AppState.tr["validacao_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )

@@ -136,13 +136,8 @@ def cobertura_tab() -> rx.Component:
             ),
             rx.cond(
                 AppState.has_history,
-                rx.vstack(
-                    cover_view.sentence(AppState),
-                    cover_view.difference(AppState),
-                    cover_view.then_and_now(AppState, chart_box, "cs-plot-then-now", "camposcope_antes_e_agora"),
-                    split_panel(_cobertura_chart(), _cobertura_table()),
-                    spacing="3", width="100%",
-                ),
+                cover_view.overview(AppState, chart_box, "cs-plot-then-now", "camposcope_antes_e_agora",
+                                    split_panel(_cobertura_chart(), _cobertura_table(), chart_width="58%")),
                 rx.center(
                     rx.text(AppState.tr["cobertura_empty"], size="2", color=MUTED),
                     height="200px",
@@ -151,7 +146,7 @@ def cobertura_tab() -> rx.Component:
         ),
         _map_layer_note(),
         rx.text(AppState.tr["cobertura_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -252,7 +247,7 @@ def floresta_tab() -> rx.Component:
         ),
         _map_layer_note(),
         rx.text(AppState.tr["floresta_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -331,7 +326,7 @@ def biomassa_tab() -> rx.Component:
         ),
         _map_layer_note(),
         rx.text(AppState.tr["biomassa_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -520,7 +515,7 @@ def paisagem_tab() -> rx.Component:
         _connectivity_section(),
         _map_layer_note(),
         rx.text(AppState.tr["paisagem_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 
@@ -700,7 +695,7 @@ def gbif_tab() -> rx.Component:
                   color_scheme="blue"),
         _map_layer_note(),
         rx.text(AppState.tr["gbif_attribution"], size="1", color=MUTED, padding_bottom="2px"),
-        spacing="3", width="100%", padding="3",
+        spacing="3", width="100%", padding=["10px 0", "10px 0", "10px 14px"],
     )
 
 

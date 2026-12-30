@@ -7,7 +7,8 @@ import reflex as rx
 from ..components.accessible import MAP_LABEL, MAIN_ID, by_lang, labelled_switch, page_language, skip_link
 from ..components.cadastro import cadastral_card, zones_panel
 from ..components.checklist import checklist_card
-from ..components.layout import ACCENT, BORDER, MUTED, _info_icon, header, section
+from ..components.fold import map_layers
+from ..components.layout import ACCENT, BORDER, MUTED, _info_icon, header
 from ..components.map.leaflet_map import leaflet_map
 from ..components.map_legend import map_legend
 from ..components.place_link import place_script
@@ -390,8 +391,8 @@ def _layer_swatch(color: str) -> rx.Component:
 
 
 def _layers_panel() -> rx.Component:
-    return section(
-        AppState.tr["layers_title"],
+    """The rows alone: the box over the map and the phone sheet each bring the title."""
+    return rx.vstack(
         rx.select(
             list(ALL_BASEMAPS.keys()), custom_attrs={"aria-label": AppState.tr["layers_basemap"]},
             value=AppState.basemap,
@@ -457,6 +458,7 @@ def _layers_panel() -> rx.Component:
                 spacing="2", align="center", padding_left="calc(10px + var(--space-2))",
             ),
         ),
+        spacing="3", width="100%", align_items="stretch",
     )
 
 
@@ -490,12 +492,10 @@ def _sidebar() -> rx.Component:
                 width="100%", padding_top="8px",
             ),
             search_panel(),
-            candidate_chooser(),
             checklist_card("side"),
             cadastral_card(),
             municipio_browser(),
             zones_panel(),
-            _layers_panel(),
             width="340px", max_width="340px", min_width="340px",
             height="100%", overflow_y="auto",
             # +3px (~2pt) over the token default — see `components/
@@ -706,7 +706,9 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         scene_caption(AppState, AppState.lang),
+        map_layers(_layers_panel(), top=rx.cond(AppState.has_imovel, "52px", "12px")),
         _start_hint(),
+        candidate_chooser(on_map=True),
         share_button(AppState.has_imovel, AppState.imovel["kind"] == "imovel", AppState.lang, ACCENT,
                      clear=AppState.clear_property, clear_label=AppState.tr["clear_property"]),
         quickstart_card(AppState, accent=ACCENT, desktop_from=2),
@@ -721,6 +723,8 @@ def _map() -> rx.Component:
             left="0",
             right="0",
             max_height="42vh",
+            # Dragged taller than its content, the map used to show below it.
+            background=rx.cond(AppState.has_imovel, "var(--color-panel-solid)", "transparent"),
             overflow_y="auto",
             padding_bottom=rx.cond(AppState.has_imovel, BADGE_CLEARANCE, "0"),
             flex_direction="column",

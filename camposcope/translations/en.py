@@ -468,6 +468,9 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- layers panel --------------------------------------------------------- #
     "layers_title": "Layers",
+    "candidates_close": "Close without choosing",
+    "fold_more": "See everything",
+    "fold_less": "See less",
     "layers_basemap": "Background image of the map",
     "layers_loading": "Loading layer…",
     "layers_spot_hint": "Coverage and date check: Forest tab.",

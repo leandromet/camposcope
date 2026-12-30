@@ -14,6 +14,7 @@ from .canada.pages.index import canada_index
 from .canada.state import CanadaState
 from .analytics import head_components as _analytics_head
 from .components.accessible import CSS as ACCESSIBLE_CSS
+from .components.fold import CSS as FOLD_CSS, SCRIPT as FOLD_SCRIPT
 from .config.settings import GA_MEASUREMENT_ID
 from .pages.demonstracao import demonstracao, walkthrough, walkthrough_brasil
 from .pages.index import index
@@ -65,7 +66,7 @@ app = rx.App(
         # query of its own — this one has to win where both apply.
         rx.el.style("""
             @media (max-height: 500px) and (orientation: landscape) {
-              #desktop-sidebar, #results-drawer,
+              #desktop-sidebar, #results-drawer, #map-layers,
               #ca-desktop-sidebar, #ca-results-drawer { display: none !important; }
               #mobile-sheet, #ca-mobile-sheet { display: flex !important; }
               .cs-split-panel { flex-direction: column !important; }
@@ -73,6 +74,8 @@ app = rx.App(
             }
         """),
         rx.el.style(ACCESSIBLE_CSS),
+        rx.el.style(FOLD_CSS),
+        rx.el.script(FOLD_SCRIPT),
         *_analytics_head(GA_MEASUREMENT_ID),
         # `rx.plotly`'s `config.responsive: true` resizes a chart via its own
         # internal ResizeObserver on the plot's container — which watches

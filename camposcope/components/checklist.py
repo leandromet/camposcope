@@ -11,6 +11,7 @@ import reflex as rx
 from ..config.settings import SPOT_ENABLED
 from ..services.checklist import HOW, LOOK
 from ..state import AppState
+from .fold import area, fold
 from .layout import ACCENT, BORDER, MUTED
 
 _BODY = {"fontSize": "14px", "lineHeight": "1.5"}
@@ -87,25 +88,27 @@ def checklist_card(id_prefix: str) -> rx.Component:
     title_id = f"{id_prefix}-checklist"
     return rx.cond(
         AppState.checklist.length() > 0,
-        rx.el.section(
-            rx.el.h2(AppState.ck["title"], id=title_id,
-                     style={"fontSize": "17px", "fontWeight": "700", "lineHeight": "1.3", "margin": "0"}),
-            rx.el.p(AppState.ck["intro"], style={**_BODY, "margin": "4px 0 8px"}, color=MUTED),
-            rx.el.ul(rx.foreach(AppState.checklist, _point), aria_live="polite",
-                     style={"margin": "0", "padding": "0"}),
-            _land_2008(),
-            rx.box(
-                rx.el.h3(AppState.ck["how"], style={"fontSize": "15px", "fontWeight": "700", "margin": "0 0 6px"}),
-                rx.el.ol(*[_step(*step) for step in HOW],
-                         style={"margin": "0", "paddingLeft": "20px", "listStyle": "decimal"}),
-                border_top=BORDER, padding_top="10px",
+        area(
+            AppState.ck["title"], "clipboard-check",
+            fold(
+                rx.el.p(AppState.ck["intro"], style={**_BODY, "margin": "4px 0 8px"}, color=MUTED),
+                rx.el.ul(rx.foreach(AppState.checklist, _point), aria_live="polite",
+                         style={"margin": "0", "padding": "0"}),
+                _land_2008(),
+                rx.box(
+                    rx.el.h3(AppState.ck["how"], style={"fontSize": "15px", "fontWeight": "700", "margin": "0 0 6px"}),
+                    rx.el.ol(*[_step(*step) for step in HOW],
+                             style={"margin": "0", "paddingLeft": "20px", "listStyle": "decimal"}),
+                    border_top=BORDER, padding_top="10px",
+                ),
+                rx.el.p(AppState.ck["unseen"], style={**_BODY, "fontSize": "13px", "margin": "6px 0 10px"},
+                        color=MUTED),
             ),
-            rx.el.p(AppState.ck["unseen"], style={**_BODY, "fontSize": "13px", "margin": "6px 0 10px"},
-                    color=MUTED),
+            # Outside the cut: the sheet to print is what the card is for.
             rx.button(
                 rx.cond(AppState.sheet_busy, rx.spinner(size="1"), rx.icon("printer", size=16, aria_hidden="true")),
                 AppState.ck["sheet"], on_click=AppState.make_sheet, disabled=AppState.sheet_busy,
-                size="3", width="100%", color_scheme=ACCENT,
+                margin_top="8px", size="3", width="100%", color_scheme=ACCENT,
                 style={"backgroundColor": f"var(--{ACCENT}-11)", "color": "white", "fontSize": "15px",
                        "height": "auto", "minHeight": "44px", "whiteSpace": "normal"},
             ),
@@ -117,8 +120,6 @@ def checklist_card(id_prefix: str) -> rx.Component:
             ),
             rx.el.p(AppState.ck["sheet_note"], style={**_BODY, "fontSize": "13px", "margin": "6px 0 0"},
                     color=MUTED),
-            aria_labelledby=title_id,
-            # relative: holds the screen-reader text, which would otherwise stretch the whole page.
-            style={"padding": "14px 0", "borderBottom": BORDER, "width": "100%", "position": "relative"},
+            title_id=title_id,
         ),
     )
