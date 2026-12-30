@@ -634,6 +634,11 @@ class CanadaParcelMixin(rx.State, mixin=True):
         self.scene_specs = {}
         self._scene_area = ""
 
+        self.heat_running = False
+        self.heat_failed = False
+        self.heat_rows = []
+        self.heat_provenance = {}
+
         self.fire_running = False
         self.fire_error = ""
         self.fire_rows = []

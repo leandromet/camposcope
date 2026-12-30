@@ -171,3 +171,10 @@ translated `condicao` is no longer quotable against the source.
 The sidebar collapses to a bottom sheet; the map keeps the full viewport. Reflex needs the
 explicit viewport meta tag or every breakpoint evaluates as desktop — ported from
 Naturametrics' app entry, along with the comment explaining why.
+
+## Land cover first in words, clear days and ground heat
+
+- **Land cover** opens with a sentence (main cover at both ends; a peak or low only when it passes both by 5 points), the property against its rings in percentage points, and then-and-now with a table. Rules in `services/cover_summary.py`; years with more than 5% unseen are not used. "Simple" groups are in `config/cover_groups.py` and have the same total as the official classes, which remain on the map and in the exports.
+- **Clearest day / before and after** (`services/clear_scene.py`): one real date, scored for cloud, snow and shadow inside the property and 500 m around it. The date and satellite always show on the map. Old and new come from the same time of year; when they cannot, only the recent one shows.
+- **Ground heat** (`services/heat.py`): surface temperature, never air temperature. Cells on the boundary are left out, so a property with no 1 km cell inside it shows its surroundings only. Not yet in the report or the workbook.
+- **Statistics** (`analytics.py`): the code and place of a property are blanked in whatever the Google tag sends.

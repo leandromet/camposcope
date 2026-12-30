@@ -210,7 +210,7 @@ class CanadaLayersMixin(rx.State, mixin=True):
             mint_fn = lambda: layer_service.landscape_patches_spec(
                 year_landscape, outer_geom, identifier)
 
-        elif tab == "gbif":
+        elif tab in ("gbif", "calor"):
             # See the Brazil page's own mint_analysis_layer for why this has
             # to clear the key rather than fall through to "else: return" —
             # otherwise whichever raster the previous tab minted stays on

@@ -225,8 +225,8 @@ class LayersMixin(rx.State, mixin=True):
             mint_fn = lambda: layer_service.landscape_patches_spec(
                 year_landscape, outer_geom, cod_imovel)
 
-        elif tab == "gbif":
-            # No raster of its own — the GBIF tab's only map layer is the
+        elif tab in ("gbif", "calor"):
+            # No raster of its own (nor has the ground heat tab) — the GBIF tab's only map layer is the
             # browser-fetched point vector (gbif_vectors). Clearing the
             # active key here is what stops whichever raster the PREVIOUS
             # tab minted (MapBiomas, Hansen, …) from staying on screen

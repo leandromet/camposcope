@@ -14,6 +14,7 @@ from ..config import gbif as gbif_cfg
 from ..config.datasets import FIRE_MIN_MEANINGFUL_HA
 from ..state import CanadaState as S
 from ...components import cover_view
+from ...components.heat_view import heat_tab
 from .export_widgets import chart_box, table_export_button
 from .layout import BORDER, MUTED, split_panel, zone_selector
 from .validacao import validacao_tab
@@ -971,8 +972,11 @@ def results_panel() -> rx.Component:
                     rx.tabs.trigger(S.tr["tab_biomassa"], value="biomassa"),
                     rx.tabs.trigger(S.tr["tab_paisagem"], value="paisagem"),
                     rx.tabs.trigger(S.tr["tab_fogo"], value="fogo"),
+                    rx.tabs.trigger(S.tr["tab_calor"], value="calor"),
                     rx.tabs.trigger(S.tr["tab_validacao"], value="validacao"),
                     rx.tabs.trigger(S.tr["tab_gbif"], value="gbif"),
+                    # Room for the last tab to scroll clear of the resize button.
+                    padding_right=["0", "0", "130px"],
                 ),
                 rx.tabs.content(cobertura_tab(), value="cobertura"),
                 rx.tabs.content(transitions_tab(), value="transicoes"),
@@ -980,6 +984,8 @@ def results_panel() -> rx.Component:
                 rx.tabs.content(biomassa_tab(), value="biomassa"),
                 rx.tabs.content(paisagem_tab(), value="paisagem"),
                 rx.tabs.content(fogo_tab(), value="fogo"),
+                rx.tabs.content(heat_tab(S, chart_box, "ca-plot-heat", "camposcope_ca_ground_heat"),
+                                value="calor"),
                 rx.tabs.content(validacao_tab(), value="validacao"),
                 rx.tabs.content(gbif_tab(), value="gbif"),
                 value=S.results_tab, on_change=S.set_results_tab, width="100%",

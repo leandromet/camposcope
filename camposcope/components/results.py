@@ -16,6 +16,7 @@ from ..state import AppState
 from . import cover_view
 from .export_widgets import chart_box, table_export_button
 from .fogo import fogo_tab
+from .heat_view import heat_tab
 from .layout import BORDER, MUTED, split_panel, zone_selector
 from .sankey import transitions_tab
 from .validacao import validacao_tab
@@ -774,11 +775,16 @@ def results_panel() -> rx.Component:
                         AppState.tr["tab_fogo"], "fogo",
                         AppState.tr["tab_fogo_hint"]),
                     _tab_trigger_with_hint(
+                        AppState.tr["tab_calor"], "calor",
+                        AppState.tr["tab_calor_hint"]),
+                    _tab_trigger_with_hint(
                         AppState.tr["tab_validacao"], "validacao",
                         AppState.tr["tab_validacao_hint"]),
                     _tab_trigger_with_hint(
                         AppState.tr["tab_gbif"], "gbif",
                         AppState.tr["tab_gbif_hint"]),
+                    # Room for the last tab to scroll clear of the resize button.
+                    padding_right=["0", "0", "130px"],
                 ),
                 rx.tabs.content(cobertura_tab(), value="cobertura"),
                 rx.tabs.content(transitions_tab(), value="transicoes"),
@@ -786,6 +792,8 @@ def results_panel() -> rx.Component:
                 rx.tabs.content(biomassa_tab(), value="biomassa"),
                 rx.tabs.content(paisagem_tab(), value="paisagem"),
                 rx.tabs.content(fogo_tab(), value="fogo"),
+                rx.tabs.content(heat_tab(AppState, chart_box, "cs-plot-calor", "camposcope_calor"),
+                                value="calor"),
                 rx.tabs.content(validacao_tab(), value="validacao"),
                 rx.tabs.content(gbif_tab(), value="gbif"),
                 value=AppState.results_tab,

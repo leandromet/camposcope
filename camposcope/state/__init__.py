@@ -19,6 +19,7 @@ from ._analysis import (
 )
 from ._export import ExportMixin
 from ._gbif import GbifMixin
+from ._heat import HeatMixin, HeatViewMixin
 from ._imovel import ImovelMixin
 from ._landscape import LandscapeMixin
 from ._layers import LayersMixin
@@ -33,7 +34,8 @@ from ._zones import ZonesMixin
 class AppState(SearchMixin, ImovelMixin, ZonesMixin, LayersMixin, AnalysisMixin,
                ForestChangeMixin, BiomassMixin, FireMixin, SpotCoverageMixin,
                ValidacaoMixin, TransitionsMixin, LandscapeMixin, GbifMixin,
-               ExportMixin, LinkMixin, SceneMixin, UIMixin, rx.State):
+               ExportMixin, LinkMixin, SceneMixin, HeatMixin,
+               HeatViewMixin, UIMixin, rx.State):
     """Root application state."""
 
     @rx.event

@@ -49,6 +49,7 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "gbif_error": "", "gbif_export_error": "", "gbif_zone_rows": [],
     "scene_view": "", "scene_running": False, "scene_note": "", "scene_old": {}, "scene_new": {},
     "scene_specs": {}, "_scene_area": "",
+    "heat_running": False, "heat_failed": False, "heat_rows": [], "heat_provenance": {},
 }
 
 
