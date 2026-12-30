@@ -80,6 +80,17 @@ def _history_rows():
     return rows
 
 
+#: Ground heat and the clear days: asked for by a click, so only then in the exports.
+ASKED = dict(
+    heat_rows=[{"zone": z, "year": y, "day": 31.0 + d + y % 2, "night": 20.0 + d / 2}
+               for z, d in (("property", 1.5), ("around", 0.0)) for y in (2003, 2004)],
+    heat_provenance=_prov("ground_heat"),
+    scene_old={"date": "1986-07-19", "date_pt": "19/07/1986", "date_en": "19 July 1986",
+               "satellite": "Landsat 5", "family": "landsat", "snowy": False},
+    scene_new={"date": "2025-07-14", "date_pt": "14/07/2025", "date_en": "14 July 2025",
+               "satellite": "Sentinel-2", "family": "sentinel", "snowy": True})
+
+
 def _full_gather():
     """Every tab computed — the "everything on screen" snapshot."""
     return dict(
@@ -110,7 +121,7 @@ def _full_gather():
                     "area_ha": z["area_ha"]} for z in ZONES],
         fire_annual_rows=[{"zone_key": "imovel", "zone_label": "Imóvel", "year": y,
                            "fire_pct": 1.0} for y in range(1985, 2026)],
-        fire_provenance=_prov("fire"),
+        fire_provenance=_prov("fire"), **ASKED,
         validacao_matrix={"groups": ["forest", "other"],
                           "matrix": {"forest": {"forest": 40.0, "other": 5.0},
                                      "other": {"forest": 10.0, "other": 45.0}},
@@ -148,8 +159,40 @@ def test_sections_follow_the_doc13_outline():
                               options=ReportOptions(gbif=True, appendix=True))
     order = ["disclosure", "identification", "zones", "overlaps", "about",
              "cobertura", "transicoes", "floresta", "biomassa", "paisagem", "fogo",
-             "validacao", "spot", "gbif", "provenance", "sources", "appendix"]
+             "calor", "cenas", "validacao", "spot", "gbif", "provenance", "sources", "appendix"]
     assert _keys(rep) == order          # no maps passed → no maps section
+
+
+def _section_text(rep, key):
+    """Every string of a section, from the HTML a reader opens."""
+    one = rk.Report(rep.meta, [next(s for s in rep.sections if s.key == key)])
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", render(one, "html").decode()))
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_the_report_says_what_the_page_says(lang):
+    from camposcope.config.cover_groups import MAPBIOMAS_SCHEME
+    from camposcope.services import cover_summary, heat
+
+    full = _full_gather()
+    rep = build_imovel_report(**full, lang=lang)
+    page = cover_summary.result(full["history_rows"], ZONES, "imovel", "imovel", MAPBIOMAS_SCHEME, lang)
+    text = _section_text(rep, "cobertura")
+    assert page["sentence"] and page["sentence"] in text
+    assert page["difference"]["number"].replace("\u2212", "-") in text
+    for row in page["then_now"]:
+        assert row["text_a"] in text and row["ha_b"] in text
+    warm = _section_text(rep, "calor")
+    for said in heat.headline(full["heat_rows"], lang):
+        assert said["number"] in warm and said["text"] in warm
+    days = _section_text(rep, "cenas")
+    assert full["scene_old"][f"date_{lang}"] in days and "Landsat 5" in days
+    assert get_translations(lang)["scene_snow"] in days
+
+
+def test_heat_and_clear_days_only_when_asked_for():
+    keys = _keys(build_imovel_report(**_minimal_gather()))
+    assert "cobertura" in keys and "calor" not in keys and "cenas" not in keys
 
 
 def test_uncomputed_tabs_are_not_run_and_unticked_ones_excluded():
@@ -265,8 +308,8 @@ def rep_blocks(section):
 
 def test_figures_are_built_with_the_screen_builders():
     figs = report_figures(**_full_gather())
-    assert list(figs) == ["cobertura", "transicoes", "floresta", "biomassa",
-                          "paisagem", "fogo"]
+    assert list(figs) == ["antes_agora", "cobertura", "transicoes", "floresta", "biomassa",
+                          "paisagem", "fogo", "calor"]
     assert all(isinstance(f, dict) and "data" in f for f in figs.values())
     # the registration marker of the on-screen chart comes along
     assert any("2015" in str(s.get("text", ""))

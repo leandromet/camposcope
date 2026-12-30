@@ -25,7 +25,8 @@ import pandas as pd
 
 from ..config import mapbiomas as mb
 from ..config.citation import APP_URL, CITATION_TEXT, DATA_SOURCES
-from . import gbif_export, ods
+from . import cover_summary, gbif_export, heat, ods
+from ..config.cover_groups import MAPBIOMAS_SCHEME
 from ..config.sicar import DISCLOSURE_PT, disclosure_for
 from .provenance import Provenance
 
@@ -151,6 +152,25 @@ def _cobertura_sheet(history_rows: list[dict[str, Any]]) -> ods.Sheet:
         ["zone_key", "zone_label", "year", "class_id", "class_pt", "class_en",
          "pixels", "area_ha"],
     )
+
+
+def _antes_agora_sheet(history_rows: list[dict[str, Any]], zones: list[dict[str, Any]],
+                       kind: str) -> ods.Sheet:
+    """Then and now, in the page's groups: every zone, unrounded."""
+    by_lang = {lang: {z["zone_key"]: cover_summary.result(
+        history_rows, zones, z["zone_key"], kind, MAPBIOMAS_SCHEME, lang)["then_now"]
+        for z in zones} for lang in ("pt", "en")}
+    rows = [[z["zone_key"], z["zone_label"], pt["label"], en["label"], pt["year_a"], pt["pct_a"],
+             pt["year_b"], pt["pct_b"], pt["pct_b"] - pt["pct_a"]]
+            for z in zones for pt, en in zip(*(by_lang[lang][z["zone_key"]] for lang in ("pt", "en")))]
+    return ods.Sheet("antes_agora", ["zone_key", "zone_label", "grupo_pt", "group_en", "ano_inicial",
+                                     "pct_inicial", "ano_final", "pct_final", "diferenca_pontos"], rows)
+
+
+def _calor_sheet(heat_rows: list[dict[str, Any]]) -> ods.Sheet:
+    names = {"property": "imóvel", "around": "entorno de 5 km"}
+    return ods.Sheet("calor_chao", ["area", "ano", "dia_c", "noite_c"],
+                     [[names[r["zone"]], r["year"], r["day"], r["night"]] for r in heat_rows])
 
 
 def _floresta_sheet(hansen_loss_rows: list[dict[str, Any]],
@@ -284,6 +304,10 @@ def imovel_workbook(
     fire_rows: list[dict[str, Any]] | None = None,
     fire_annual_rows: list[dict[str, Any]] | None = None,
     fire_provenance: dict[str, Any] | None = None,
+    heat_rows: list[dict[str, Any]] | None = None,
+    heat_provenance: dict[str, Any] | None = None,
+    scene_old: dict[str, Any] | None = None,
+    scene_new: dict[str, Any] | None = None,
     validacao_matrix: dict[str, Any] | None = None,
     validacao_zone_label: str = "",
     validacao_provenance: dict[str, Any] | None = None,
@@ -321,6 +345,7 @@ def imovel_workbook(
     connectivity_prov = revive(connectivity_provenance)
     sankey_prov = revive(sankey_provenance)
     fire_prov = revive(fire_provenance)
+    heat_prov = revive(heat_provenance)
     validacao_prov = revive(validacao_provenance)
     spot_prov = revive(spot_provenance)
 
@@ -349,6 +374,23 @@ def imovel_workbook(
             "AVISO — aba cobertura",
             "Ainda não calculada quando este arquivo foi gerado.",
         ])
+    kind = imovel.get("kind", "")
+    home = next((z["zone_key"] for z in zones if z.get("zone_kind") != "ring"), "")
+    for code, words in (("pt", ("resumo", "diferença para o entorno")),
+                        ("en", ("summary (en)", "difference to the surroundings (en)"))):
+        cover = cover_summary.result(history_rows, zones, home, kind, MAPBIOMAS_SCHEME, code)
+        if cover["sentence"]:
+            context.append([words[0], cover["sentence"]])
+        if cover["difference"]:
+            d = cover["difference"]
+            context.append([words[1], f"{d['number']} {d['unit']}. {d['text']} {d['before']}".strip()])
+    for name, scene in (("imagem antiga sem nuvens", scene_old), ("imagem recente sem nuvens", scene_new)):
+        if scene:
+            context.append([name, f"{scene['date']} · {scene['satellite']}"
+                            + (" · com neve" if scene["snowy"] else "")])
+    if heat_rows:
+        context.append(["calor do chão", "Temperatura da superfície do chão em °C, média do ano; não é a "
+                        "temperatura do ar. " + heat.ATTRIBUTION])
     if not hansen_loss_rows:
         context.append([
             "AVISO — abas floresta_*",
@@ -403,7 +445,7 @@ def imovel_workbook(
 
     provenances = [p for p in (history_prov, hansen_prov, biomass_prov,
                               landscape_prov, connectivity_prov,
-                              sankey_prov, fire_prov, validacao_prov, spot_prov)
+                              sankey_prov, fire_prov, heat_prov, validacao_prov, spot_prov)
                   if p is not None]
 
     sheets = [
@@ -411,6 +453,7 @@ def imovel_workbook(
                         disclosure_for(imovel, "pt")),
         _zones_sheet(zones),
         _cobertura_sheet(history_rows),
+        _antes_agora_sheet(history_rows, zones, kind),
     ]
     loss_sheet, gain_sheet = _floresta_sheet(hansen_loss_rows or [], hansen_gain_ha)
     sheets.extend([loss_sheet, gain_sheet])
@@ -421,6 +464,8 @@ def imovel_workbook(
                                     sankey_year_a, sankey_year_b, lang))
     fogo_summary, fogo_annual = _fogo_sheet(fire_rows or [], fire_annual_rows or [])
     sheets.extend([fogo_summary, fogo_annual])
+    if heat_rows:
+        sheets.append(_calor_sheet(heat_rows))
     if validacao_matrix:
         sheets.append(_validacao_sheet(validacao_matrix, validacao_zone_label))
     if include_gbif and gbif_zone_rows:

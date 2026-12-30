@@ -179,3 +179,21 @@ def test_spot_summary_and_provenance_reach_the_workbook(tmp_path):
     values = " ".join(map(str, _read_back(data, tmp_path)["metadados"].astype(str).values.ravel()))
     assert "imageado antes de 2008-07-22" in values
     assert "GOOGLE/BRAZIL_FOREST_2008/V1/VISUAL" in values
+
+
+def test_workbook_carries_the_summary_heat_and_clear_days(tmp_path):
+    rows = [dict(r, class_id=c, area_ha=a if r["year"] == 1985 else 120.0 - a)
+            for r in _history_rows() for c, a in ((3, 90.0), (15, 30.0))]
+    scene = {"date": "2025-07-14", "satellite": "Sentinel-2", "snowy": False}
+    data, _ = exports.imovel_workbook(
+        {**IMOVEL, "kind": "imovel"}, ZONES, rows, scene_new=scene, heat_provenance=_prov(),
+        heat_rows=[{"zone": "property", "year": 2003, "day": 32.25, "night": None},
+                   {"zone": "around", "year": 2003, "day": 30.0, "night": 20.0}])
+    back = _read_back(data, tmp_path)
+    then = back["antes_agora"]
+    forest = then[(then.zone_key == "imovel") & (then.grupo_pt == "Floresta")].iloc[0]
+    assert (forest.pct_inicial, forest.pct_final, forest.diferenca_pontos) == (75.0, 25.0, -50.0)
+    assert list(back["calor_chao"].dia_c) == [32.25, 30.0]
+    joined = " ".join(str(v) for v in back["metadados"].to_numpy().ravel())
+    assert "a principal cobertura no imóvel" in joined and "2025-07-14 · Sentinel-2" in joined
+    assert "calor_chao" not in _read_back(exports.imovel_workbook(IMOVEL, ZONES, rows)[0], tmp_path)

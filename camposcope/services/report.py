@@ -35,11 +35,15 @@ from ..config import datasets as ds
 from ..config import mapbiomas as mb
 from ..config.citation import (APP_URL, CITATION_TEXT, DATA_SOURCES, DATA_SOURCES_EN,
                                attribution_block)
+from ..config.cover_groups import MAPBIOMAS_SCHEME
 from ..config.settings import HANSEN_TREECOVER_THRESHOLD
 from ..config.sicar import disclosure_for
 from ..report_kit import images as kit_images
 from ..report_kit.text import fmt_date, fmt_ha, fmt_num
+from ..translations import get_translations
+from . import cover_summary, heat
 from . import report_text as rt
+from .clear_scene import ATTRIBUTION as CLEAR_DAY_CREDIT
 from .exports import spot_coverage_line
 
 logger = logging.getLogger(__name__)
@@ -49,17 +53,19 @@ ACCENT = "#2f7d4f"
 
 #: (slot, aspect) per chart — the page size the chart is laid out at (R9).
 FIGURE_LAYOUT: Dict[str, Tuple[str, float]] = {
+    "antes_agora": ("full", 0.5),           # its own height, by its rows: _layout()
     "cobertura": ("full", 0.62),
     "transicoes": ("full", 0.66),
     "floresta": ("full", 0.46),
     "biomassa": ("full", 0.42),
     "paisagem": ("full", 0.42),
     "fogo": ("full", 0.42),
+    "calor": ("full", 0.5),
 }
 
 #: The analysis sections, in the on-screen tab order (doc/13 §3).
 ANALYSIS_KEYS = ("cobertura", "transicoes", "floresta", "biomassa", "paisagem",
-                 "fogo", "validacao", "spot", "gbif")
+                 "fogo", "calor", "cenas", "validacao", "spot", "gbif")
 
 
 @dataclass
@@ -71,6 +77,14 @@ class ReportOptions:
     tables: bool = True
     appendix: bool = False
     gbif: bool = False
+
+
+def _layout(key: str, fig: Dict[str, Any]) -> Tuple[str, float]:
+    """(slot, aspect). Then-and-now has one line per group, so its height follows them."""
+    slot, aspect = FIGURE_LAYOUT.get(key, ("full", 0.56))
+    if key == "antes_agora":
+        aspect = fig["layout"]["height"] / kit_images.chart_opts(slot, aspect)["width"]
+    return slot, aspect
 
 
 # --------------------------------------------------------------------------- #
@@ -89,6 +103,12 @@ def _gbif_dict(row: Any) -> Dict[str, Any]:
         return row.model_dump()
     return {k: getattr(row, k, None) for k in
             ("zone_key", "zone_label", "total", "richness")}
+
+
+def _cover(history_rows, zones, focus_zone: str, imovel: Dict[str, Any], lang: str) -> Dict[str, Any]:
+    """The sentence, the difference and then-and-now, by the page's own rules."""
+    return cover_summary.result(history_rows or [], zones or [], focus_zone,
+                                (imovel or {}).get("kind", ""), MAPBIOMAS_SCHEME, lang)
 
 
 def _registration_year(imovel: Dict[str, Any]) -> Optional[int]:
@@ -138,12 +158,15 @@ def report_figures(*, imovel: Dict[str, Any], zones: List[Dict[str, Any]],
                    sankey_transitions: Dict[str, Dict[str, float]] | None = None,
                    sankey_year_a: int = 0, sankey_year_b: int = 0,
                    fire_annual_rows: List[Dict[str, Any]] | None = None,
+                   heat_rows: List[Dict[str, Any]] | None = None,
                    focus_zone: str = "imovel", lang: str = "pt",
                    **_ignored: Any) -> Dict[str, dict]:
     """``{key: plotly figure dict}`` for every chart with data, in section
     order. Plain dicts (``fig.to_plotly_json()``), so they can travel to the
     browser for capture and into the HTML unchanged."""
     from ..components import charts
+    from ..components.heat_chart import heat_figure
+    from ..components.then_and_now import then_and_now_figure
     from .transitions import sankey_figure
 
     out: Dict[str, dict] = {}
@@ -151,6 +174,9 @@ def report_figures(*, imovel: Dict[str, Any], zones: List[Dict[str, Any]],
     def zone_rows(rows):
         return [r for r in rows or [] if r.get("zone_key") == focus_zone]
 
+    then_now = _cover(history_rows, zones, focus_zone, imovel, lang)["then_now"]
+    if then_now:
+        out["antes_agora"] = then_and_now_figure(then_now, lang).to_plotly_json()
     rows = zone_rows(history_rows)
     if rows:
         fig = charts.land_cover_history_figure(
@@ -177,6 +203,8 @@ def report_figures(*, imovel: Dict[str, Any], zones: List[Dict[str, Any]],
     rows = zone_rows(fire_annual_rows)
     if rows:
         out["fogo"] = charts.fire_figure(rows, lang).to_plotly_json()
+    if heat_rows:
+        out["calor"] = heat_figure(heat_rows, lang).to_plotly_json()
     return out
 
 
@@ -184,7 +212,7 @@ def capture_specs(figs: Dict[str, dict]) -> Tuple[Dict[str, dict], Dict[str, dic
     """(prepared figures, export options) for the browser capture script."""
     prepared, opts = {}, {}
     for key, fig in figs.items():
-        slot, aspect = FIGURE_LAYOUT.get(key, ("full", 0.56))
+        slot, aspect = _layout(key, fig)
         prepared[key] = kit_images.prepare_figure(fig, slot, aspect)
         opts[key] = kit_images.figure_opts(prepared[key], slot)
     return prepared, opts
@@ -217,6 +245,10 @@ def build_imovel_report(
     fire_rows: List[Dict[str, Any]] | None = None,
     fire_annual_rows: List[Dict[str, Any]] | None = None,
     fire_provenance: Dict[str, Any] | None = None,
+    heat_rows: List[Dict[str, Any]] | None = None,
+    heat_provenance: Dict[str, Any] | None = None,
+    scene_old: Dict[str, Any] | None = None,
+    scene_new: Dict[str, Any] | None = None,
     validacao_matrix: Dict[str, Any] | None = None,
     validacao_zone_label: str = "",
     validacao_provenance: Dict[str, Any] | None = None,
@@ -279,7 +311,7 @@ def build_imovel_report(
             hansen_loss_rows=hansen_loss_rows, biomass_rows=biomass_rows,
             landscape_rows=landscape_rows, sankey_transitions=sankey_transitions,
             sankey_year_a=sankey_year_a, sankey_year_b=sankey_year_b,
-            fire_annual_rows=fire_annual_rows, focus_zone=focus_zone, lang=lang)
+            fire_annual_rows=fire_annual_rows, heat_rows=heat_rows, focus_zone=focus_zone, lang=lang)
     figures = figures or {}
     figure_pngs = figure_pngs or {}
     figure_errors = figure_errors or {}
@@ -287,7 +319,7 @@ def build_imovel_report(
     def figure(key: str, caption: str) -> List[rk.Block]:
         if not opts.figures or key not in figures:
             return []
-        slot, aspect = FIGURE_LAYOUT.get(key, ("full", 0.56))
+        slot, aspect = _layout(key, figures[key])
         png = figure_pngs.get(key)
         reason = ""
         if png is None:
@@ -392,6 +424,8 @@ def build_imovel_report(
         "paisagem": ("included", "") if (landscape_rows or connectivity_rows)
         else ("not_run", not_run),
         "fogo": ("included", "") if fire_rows else ("not_run", not_run),
+        "calor": ("included", "") if heat_rows else ("not_run", not_run),
+        "cenas": ("included", "") if scene_new else ("not_run", not_run),
         "validacao": ("included", "") if validacao_matrix.get("matrix")
         else ("not_run", T("validacao_mode_reason")),
         "spot": ("included", "") if spot_summary else ("not_run", not_run),
@@ -433,6 +467,23 @@ def build_imovel_report(
         blocks: List[rk.Block] = [rk.Paragraph(T("intro_cobertura",
                                                  start=mb.MAPBIOMAS_YEAR_START,
                                                  end=mb.MAPBIOMAS_YEAR_END))]
+        cover = _cover(history_rows, zones, focus_zone, imovel, lang)
+        if cover["sentence"]:
+            blocks.append(rk.Paragraph(rt.printable(cover["sentence"])))
+        if cover["difference"]:
+            d = cover["difference"]
+            blocks.append(rk.Paragraph(rt.printable(
+                f"{d['number']} {d['unit']}. {d['text']} {d['before']}".strip())))
+        if cover["then_now"]:
+            first = cover["then_now"][0]
+            blocks += figure("antes_agora", T("cap_antes_agora", zone=focus_label))
+            blocks += table(
+                [T("h_group"), f"{first['year_a']} (%)", f"{first['year_a']} (ha)",
+                 f"{first['year_b']} (%)", f"{first['year_b']} (ha)", T("h_change")],
+                [[r["label"], r["text_a"], r["ha_a"], r["text_b"], r["ha_b"], rt.printable(r["change"])]
+                 for r in cover["then_now"]],
+                T("cap_antes_agora_table", year_a=first["year_a"], year_b=first["year_b"],
+                  zone=focus_label), align=["l"] + ["r"] * 5)
         blocks += figure("cobertura", T("cap_cobertura", zone=focus_label))
         if years:
             ya, yb = years[0], years[-1]
@@ -541,6 +592,31 @@ def build_imovel_report(
         blocks.append(rk.Paragraph(rt.fire_text(fire_rows, zones, focus_zone, lang)))
         sections.append(rk.Section(T("sec_fogo"), blocks, key="fogo"))
 
+    # 9b — ground heat and the clear days: only what was asked for on the page #
+    page = get_translations(lang)
+    if status["calor"][0] == "included":
+        blocks = [rk.Paragraph(page["heat_what"])]
+        if not any(r["zone"] == "property" for r in heat_rows):
+            blocks.append(rk.Paragraph(page["heat_too_small"]))
+        said = heat.headline(heat_rows, lang)
+        if said:
+            blocks.append(rk.KeyValues([(h["part"], rt.printable(
+                f"{h['number']} · {h['text']} · {h['span']}")) for h in said]))
+        blocks += figure("calor", T("cap_calor"))
+        keys = ("day_property", "day_around", "night_property", "night_around")
+        blocks += table([T("h_year")] + [page[f"heat_{k}"] for k in keys],
+                        [[r["year"]] + [rt.printable(r[k]) for k in keys]
+                         for r in heat.table(heat_rows, lang)],
+                        page["heat_caption"], align=["l"] + ["r"] * 4)
+        blocks.append(rk.Paragraph(page["heat_source"]))
+        sections.append(rk.Section(T("sec_calor"), blocks, key="calor"))
+    if status["cenas"][0] == "included":
+        sections.append(rk.Section(T("sec_cenas"), [
+            rk.Paragraph(page["scene_hint"]),
+            rk.KeyValues([(T(f"scene_{k}"), " · ".join(
+                [scene[f"date_{lang}"], scene["satellite"]] + ([page["scene_snow"]] if scene["snowy"] else [])))
+                for k, scene in (("old", scene_old), ("new", scene_new)) if scene])], key="cenas"))
+
     # 10 — Validação ------------------------------------------------------ #
     if status["validacao"][0] == "included":
         from ..config import ibge_vegetation as iv
@@ -585,7 +661,7 @@ def build_imovel_report(
     # 13 — provenance (C3: SPOT included) ---------------------------------- #
     provs = [p for p in (history_provenance, sankey_provenance, hansen_provenance,
                          biomass_provenance, landscape_provenance,
-                         connectivity_provenance, fire_provenance,
+                         connectivity_provenance, fire_provenance, heat_provenance,
                          validacao_provenance, spot_provenance) if p]
     if provs:
         sections.append(rk.Section(T("sec_provenance"), [rk.ProvenanceTable(provs)],
@@ -594,7 +670,9 @@ def build_imovel_report(
     # 14 — sources, citation and the doc/04 §13 attribution block ---------- #
     sources = [f"{name} — {detail} {url}"
                for name, detail, url in (DATA_SOURCES_EN if lang == "en" else DATA_SOURCES)]
-    attributions = attribution_block(lang) + [a for a in (map_attributions or []) if a]
+    attributions = (attribution_block(lang) + ([heat.ATTRIBUTION] if heat_rows else [])
+                    + [a for a in (map_attributions or []) if a])
+    attributions += [CLEAR_DAY_CREDIT[s["family"]] for s in (scene_old, scene_new) if s]
     sections.append(rk.Section(T("sec_sources"), [
         rk.Citation(CITATION_TEXT, sources, attributions)], key="sources"))
 

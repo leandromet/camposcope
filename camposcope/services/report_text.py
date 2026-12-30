@@ -36,6 +36,8 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "sec_biomassa": "Biomassa",
         "sec_paisagem": "Paisagem",
         "sec_fogo": "Fogo",
+        "sec_calor": "Calor do chão",
+        "sec_cenas": "Dia mais limpo",
         "sec_validacao": "Validação IBGE × MapBiomas",
         "sec_spot": "SPOT 2008",
         "sec_gbif": "Biodiversidade (GBIF)",
@@ -187,6 +189,11 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "cap_cobertura": "Cobertura e uso da terra por ano (MapBiomas) — {zone}.",
         "cap_cobertura_table": ("Classes MapBiomas em {year_a} e {year_b} — "
                                 "{zone}."),
+        "cap_antes_agora": "Antes e agora, em % da área — {zone}.",
+        "cap_antes_agora_table": "Grupos de cobertura em {year_a} e {year_b} — {zone}.",
+        "h_group": "Grupo", "h_change": "Diferença (pontos)",
+        "cap_calor": "Calor do chão por ano: o imóvel e o entorno de 5 km.",
+        "scene_new": "Imagem recente", "scene_old": "Imagem antiga",
         "cap_zones": "Zonas analisadas: o imóvel e seus anéis de vizinhança.",
         "cap_overlaps": "Registros do CAR que se sobrepõem a este polígono.",
         "cap_transicoes": "Transições {year_a}–{year_b} — {zone}.",
@@ -260,6 +267,8 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "sec_biomassa": "Biomass",
         "sec_paisagem": "Landscape",
         "sec_fogo": "Fire",
+        "sec_calor": "Ground heat",
+        "sec_cenas": "Clearest day",
         "sec_validacao": "IBGE × MapBiomas validation",
         "sec_spot": "SPOT 2008",
         "sec_gbif": "Biodiversity (GBIF)",
@@ -404,6 +413,11 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "cap_cobertura": "Land use and cover per year (MapBiomas) — {zone}.",
         "cap_cobertura_table": ("MapBiomas classes in {year_a} and {year_b} — "
                                 "{zone}."),
+        "cap_antes_agora": "Then and now, in % of the area — {zone}.",
+        "cap_antes_agora_table": "Land-cover groups in {year_a} and {year_b} — {zone}.",
+        "h_group": "Group", "h_change": "Change (points)",
+        "cap_calor": "Ground heat per year: the property and its surroundings, up to 5 km.",
+        "scene_new": "Recent image", "scene_old": "Old image",
         "cap_zones": "Zones analysed: the property and its neighbourhood rings.",
         "cap_overlaps": "CAR registrations that overlap this polygon.",
         "cap_transicoes": "Transitions {year_a}–{year_b} — {zone}.",
@@ -480,7 +494,12 @@ def signed(value: Any, decimals: int = 1, lang: str = "pt") -> str:
     """``report_kit.text.fmt_signed`` with an ASCII minus: the kit's bundled
     Noto Sans subset has no U+2212 glyph, so the true minus it emits is
     silently dropped from the PDF (reported upstream; see doc/13 status)."""
-    return fmt_signed(value, decimals, lang).replace("\u2212", "-")
+    return printable(fmt_signed(value, decimals, lang))
+
+
+def printable(text: str) -> str:
+    """The page's own words with the characters the PDF's font has."""
+    return text.replace("\u2212", "-")
 
 
 def class_name(row: Dict[str, Any], lang: str) -> str:
