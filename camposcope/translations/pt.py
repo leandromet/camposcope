@@ -78,7 +78,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     ),
     "qs_step2_lead": "Clique em um imóvel",
     "qs_step2_body": (
-        "para selecioná-lo. Se houver registros sobrepostos, você escolhe qual."
+        "para selecioná-lo. Se houver mais de um, abre o maior, e você pode trocar."
     ),
     "qs_step3_lead": "Leia os resultados",
     "qs_step3_body": (
@@ -115,8 +115,8 @@ TRANSLATIONS_PT: dict[str, str] = {
     "help_step2_title": "Selecione um imóvel",
     "help_step2_body": (
         "Clique no mapa. Se mais de um registro cobre o ponto — sobreposições "
-        "são comuns no CAR —, você escolhe qual analisar; nada é decidido por "
-        "você. Fora de qualquer imóvel, a análise usa um quadrado de "
+        "são comuns no CAR —, abre o maior, e um aviso no mapa oferece os "
+        "outros. Cadastros cancelados ou retificados não aparecem. Fora de qualquer imóvel, a análise usa um quadrado de "
         "referência de 500 ha. Ao escolher um município, a lista dos seus "
         "imóveis aparece no painel."
     ),

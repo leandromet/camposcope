@@ -75,7 +75,7 @@ TRANSLATIONS_EN: dict[str, str] = {
     ),
     "qs_step2_lead": "Click a property",
     "qs_step2_body": (
-        "to select it. Where registrations overlap, you choose which one."
+        "to select it. If there is more than one, the largest opens, and you can switch."
     ),
     "qs_step3_lead": "Read the results",
     "qs_step3_body": (
@@ -113,8 +113,8 @@ TRANSLATIONS_EN: dict[str, str] = {
     "help_step2_title": "Select a property",
     "help_step2_body": (
         "Click the map. If more than one registration covers the point — "
-        "overlaps are common in the CAR — you choose which one to analyse; "
-        "nothing is decided for you. Outside any property the analysis uses "
+        "overlaps are common in the CAR — the largest opens, and a box on "
+        "the map offers the others. Cancelled or rectified registrations are not shown. Outside any property the analysis uses "
         "a 500 ha reference square. Choosing a municipality lists its "
         "registered properties in the panel."
     ),
