@@ -18,6 +18,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     "app_name": "Camposcope - Earth Engine para o CAR",
     "go_to_canada": "Ir para o Canadá",
     "start_hint": "Clique em algum local do Brasil para começar",
+    "clear_property": "Limpar o imóvel",
     "link_place_hint": "Clique em um imóvel perto do marcador",
     "address_notice": (
         "O endereço desta página agora identifica este imóvel. "

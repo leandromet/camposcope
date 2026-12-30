@@ -687,7 +687,8 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         _start_hint(),
-        share_button(AppState.has_imovel, AppState.imovel["kind"] == "imovel", AppState.lang, ACCENT),
+        share_button(AppState.has_imovel, AppState.imovel["kind"] == "imovel", AppState.lang, ACCENT,
+                     clear=AppState.clear_property, clear_label=AppState.tr["clear_property"]),
         quickstart_card(AppState, accent=ACCENT, desktop_from=2),
         rx.box(
             _drag_handle(drawer_id="results-drawer",

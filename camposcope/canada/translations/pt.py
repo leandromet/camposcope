@@ -21,6 +21,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     "go_to_brazil": "Ir para o Brasil",
     "language_label": "Idioma",
     "start_hint": "Clique em algum lugar do Canadá para começar",
+    "clear_property": "Limpar a área",
     "link_place_hint": "Clique em um lote perto do marcador",
     "address_notice": (
         "O endereço desta página agora identifica este lote. "

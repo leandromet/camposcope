@@ -58,6 +58,15 @@ class LinkMixin(rx.State, mixin=True):
         if params:
             return rx.call_script(set_url_script(params))
 
+    @rx.event
+    def clear_property(self):
+        """The way back to the empty map. The address goes too, or a reload would bring the property
+        back; the map stays where it is (constraint C1)."""
+        self._forget_property()
+        self.link_place = []
+        self.code_input = ""
+        return [self.__class__.clear_search, rx.call_script(set_url_script({"lang": self.lang}))]
+
     def _open_link(self):
         """Read ``car``, ``lat`` and ``lon``. Runs inside ``on_load`` itself, before the page counts
         as hydrated, so that the quick-start card never flashes over a linked property."""

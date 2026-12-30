@@ -58,6 +58,14 @@ class CanadaLinkMixin(rx.State, mixin=True):
         if params:
             return rx.call_script(set_url_script(params))
 
+    @rx.event
+    def clear_property(self):
+        """The way back to the empty map (see the Brazil page)."""
+        self._forget_parcel()
+        self.link_place = []
+        return [self.__class__.clear_search,
+                rx.call_script(set_url_script({"lang": self.language}))]
+
     def _open_link(self):
         """Read ``pid``, ``lat`` and ``lon``, inside ``on_load`` itself (see the Brazil page)."""
         query = self.router.url.query_parameters

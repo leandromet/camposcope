@@ -228,14 +228,18 @@ def _start_hint() -> rx.Component:
             rx.text(rx.cond(S.link_place, S.tr["link_place_hint"],
                             S.tr["start_hint"]),
                     size="2", weight="medium", color="white"),
-            position="absolute", top="16px", left="50%",
-            transform="translateX(-50%)",
+            # On a phone the legend button and Leaflet's own column hold the top of the map,
+            # so the nudge goes below the first and beside the second.
+            position="absolute", top=["60px", "60px", "16px"],
+            left=["54px", "54px", "50%"], right=["12px", "12px", "auto"],
+            transform=["none", "none", "translateX(-50%)"],
             background=f"var(--{ACCENT}-9)", padding="8px 16px",
             border_radius="var(--radius-4)",
             box_shadow="0 2px 8px rgba(0,0,0,.25)",
             z_index="950",
             pointer_events="none",
-            white_space="nowrap",
+            text_align="center",
+            white_space=["normal", "normal", "nowrap"],
         ),
     )
 
@@ -462,7 +466,8 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         _start_hint(),
-        share_button(S.has_parcel, S.parcel["kind"] == "parcel", S.language, ACCENT),
+        share_button(S.has_parcel, S.parcel["kind"] == "parcel", S.language, ACCENT,
+                     clear=S.clear_property, clear_label=S.tr["clear_property"]),
         quickstart_card(S, accent=ACCENT, desktop_from=2),
         rx.box(
             _drag_handle(drawer_id="ca-results-drawer",

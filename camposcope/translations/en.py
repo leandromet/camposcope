@@ -16,6 +16,7 @@ TRANSLATIONS_EN: dict[str, str] = {
     "app_name": "Camposcope - Earth Engine for the CAR",
     "go_to_canada": "Go to Canada",
     "start_hint": "Click anywhere in Brazil to start",
+    "clear_property": "Clear the property",
     "link_place_hint": "Click a property near the marker",
     "address_notice": (
         "The address of this page now identifies this property. "

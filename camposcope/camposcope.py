@@ -12,6 +12,7 @@ import reflex as rx
 from .api import register as register_api
 from .canada.pages.index import canada_index
 from .canada.state import CanadaState
+from .analytics import head_components as _analytics_head
 from .config.settings import GA_MEASUREMENT_ID
 from .pages.demonstracao import demonstracao, walkthrough, walkthrough_brasil
 from .pages.index import index
@@ -21,26 +22,6 @@ logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s %(levelname)s %(name)s: %(message)s",
 )
-
-
-def _ga_head_components() -> list[rx.Component]:
-    """GA4 tag, only when CS_GA_MEASUREMENT_ID is set (empty in local dev).
-
-    The address identifies the property on screen (state/_link.py), so the page address is given
-    to the statistics without it."""
-    if not GA_MEASUREMENT_ID:
-        return []
-    return [
-        rx.el.script(src=f"https://www.googletagmanager.com/gtag/js?id={GA_MEASUREMENT_ID}", async_=True),
-        rx.el.script(f"""
-            window.dataLayer = window.dataLayer || [];
-            function gtag(){{ dataLayer.push(arguments); }}
-            gtag('js', new Date());
-            var page = new URL(window.location.href);
-            ['car', 'pid', 'lat', 'lon'].forEach(function (k) {{ page.searchParams.delete(k); }});
-            gtag('config', '{GA_MEASUREMENT_ID}', {{page_location: page.href}});
-        """),
-    ]
 
 
 app = rx.App(
@@ -89,7 +70,7 @@ app = rx.App(
               .cs-split-chart { width: 100% !important; }
             }
         """),
-        *_ga_head_components(),
+        *_analytics_head(GA_MEASUREMENT_ID),
         # `rx.plotly`'s `config.responsive: true` resizes a chart via its own
         # internal ResizeObserver on the plot's container — which watches
         # that ELEMENT's own box, not the viewport. A phone rotation changes

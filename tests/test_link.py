@@ -205,3 +205,19 @@ def test_both_pages_mount_the_place_script_and_one_button():
     for page in (index, canada_index):
         text = str(page())
         assert "__umaPlace" in text and "data-uma-copy" in text
+
+
+# --- clearing ---------------------------------------------------------------
+def test_clear_empties_the_selection_and_the_address():
+    page = _Page(AppState, imovel={"kind": "imovel", "cod_imovel": CAR}, code_input=CAR,
+                 address_point=[-12.5, -55.7], history_rows=[{"a": 1}], hansen_has_run=True)
+    events = page.clear_property()
+    assert not page.imovel and not page.history_rows and not page.hansen_has_run
+    assert not page.code_input and not page._address()
+    assert events[0].fn.__name__ == "clear_search"
+    script = str(events[1])
+    assert CAR not in script and all(k in script for k in ("car", "lat", "lon"))
+
+    page = _Page(CanadaState, parcel={"kind": "parcel", "identifier": PID}, history_rows=[{"a": 1}])
+    page.clear_property()
+    assert not page.parcel and not page.history_rows and not page._address()
