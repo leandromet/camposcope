@@ -19,15 +19,15 @@ API, que o Camposcope não tem.
 
 ---
 
-## Descrição da solução <!-- 991 caracteres -->
+## Descrição da solução <!-- 944 caracteres -->
 
-O Camposcope ajuda o produtor rural a entender o próprio CAR antes de corrigir. Com o código do imóvel, no celular ou no computador, ele abre o desenho que está no Sicar e lê o cartão "O que conferir no cadastro".
+Problema: muitos produtores não corrigem o CAR porque não entendem o que o cadastro diz.
 
-O cartão mostra, em frases simples, os cadastros que estão por cima do desenho, a área declarada ao lado da área medida, a situação do cadastro e a etapa da análise. Cada ponto diz o que fazer e leva ao canal oficial de retificação. Uma folha em PDF reúne o mapa, os pontos e um código QR, para levar ao sindicato ou ao técnico.
+Como funciona: com o código do imóvel, no celular, o Camposcope abre o desenho do Sicar e o cartão "O que conferir no cadastro". Ele mostra, em frases simples, cadastros sobrepostos, área declarada e medida, situação e etapa da análise. Cada ponto diz o que fazer e leva ao canal oficial. Uma folha em PDF, com mapa e código QR, vai para o sindicato ou o técnico.
 
-Para quem precisa de mais detalhe, o aplicativo mostra o uso da terra de 1985 a 2025 (MapBiomas), a perda de floresta, o fogo, a biomassa e uma imagem de perto de 22/07/2008, data de corte do Código Florestal. A mesma leitura vale para a terra em volta, até 5 km.
+Quem se beneficia: o pequeno produtor; sindicatos e assistência técnica, que o orientam; e órgãos ambientais, que podem receber correções mais bem preparadas.
 
-O Camposcope é gratuito, não pede conta e tem código aberto. Ele não diz se o imóvel está regular nem envia a retificação: isso continua com o órgão ambiental e nos canais oficiais.
+Diferenciais: linguagem simples; três medidas da área, para comparar com o documento da terra; imagem de perto de 22/07/2008, sempre com a data; uso da terra de 1985 a 2025, no imóvel e em volta. É gratuito, sem conta e de código aberto. Não diz se o imóvel está regular nem envia a retificação: isso segue com o órgão ambiental.
 
 ## Aderência da solução ao desafio <!-- 962 caracteres -->
 
