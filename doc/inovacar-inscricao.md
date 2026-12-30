@@ -23,9 +23,9 @@ API, que o Camposcope não tem.
 
 O Camposcope ajuda o pequeno produtor a entender o próprio CAR antes de corrigir. Com o código do imóvel, no celular, ele vê o cartão "O que conferir no cadastro": vizinhos por cima do desenho, área declarada e área do desenho, situação, etapa da análise e módulos fiscais. Cada ponto vem em frase simples, com o que fazer e o caminho oficial: Central do Proprietário, "Retifique seu CAR" e contato do órgão. Uma folha em PDF leva o mapa, os pontos e um QR para o sindicato ou o técnico, e funciona sem internet. Quem quiser vê a terra perto de 22/07/2008, data de corte do Código Florestal, em imagem SPOT com as datas. As falhas de acessibilidade achadas em auditoria WCAG 2.2 AA foram corrigidas. O código é aberto. Propomos integrá-lo ao Meu Imóvel Rural como módulo: um endereço com o código do CAR já abre o imóvel, e pode ir junto da notificação. A ferramenta não dá parecer, não lê a notificação e não envia a retificação: isso segue nos canais oficiais.
 
-## Capacidade para o desenvolvimento da solução <!-- 878 caracteres -->
+## Capacidade para o desenvolvimento da solução <!-- 811 caracteres -->
 
-O Camposcope já funciona, com busca, ficha do CAR, sobreposições, uso da terra de 1985 a 2025, perda de floresta, fogo, relatório e o cartão com a folha para o produtor. São 377 testes automáticos. Ele faz parte do portal UmaTerra, com outros três aplicativos de mapas do mesmo desenvolvedor (Naturametrics, Yvynation e Clima), que usam partes em comum. As áreas seguem métodos oficiais: Albers do IBGE nas análises, UTM SIRGAS 2000 na comparação com a área declarada e sistema geodésico local, exigido pelo Incra no georreferenciamento. Para a aceleração, o plano é: testar com produtores e técnicos, testar com leitor de tela, ligar ao Meu Imóvel Rural com o MGI e revisar os textos com quem usa. [Equipe: nome, papel, experiência e horas por semana de cada pessoa. Leandro Biondo: desenvolvimento e geoprocessamento; confirmar vínculo com a UBC e trabalhos com dados do CAR.]
+O Camposcope já funciona, com busca, ficha do CAR, sobreposições, uso da terra de 1985 a 2025, perda de floresta, fogo, relatório e o cartão com a folha para o produtor. São 377 testes automáticos. Ele faz parte do portal UmaTerra, com outros três aplicativos de mapas do mesmo desenvolvedor (Naturametrics, Yvynation e Clima), que usam partes em comum. As áreas seguem métodos oficiais: Albers do IBGE nas análises, UTM SIRGAS 2000 na comparação com a área declarada e sistema geodésico local, exigido pelo Incra no georreferenciamento. Para a aceleração, o plano é: testar com produtores e técnicos, testar com leitor de tela, ligar ao Meu Imóvel Rural com o MGI e revisar os textos com quem usa. Equipe: Leandro Biondo (desenvolvimento e geoprocessamento), Clayton [papel], Carlos [papel] e Bernardo [papel].
 
 ## Criatividade e inovação da solução <!-- 893 caracteres -->
 
@@ -47,7 +47,8 @@ Implantação: o código é aberto, sem licença por usuário. Instalar leva cer
   do envio do `main`. As respostas dizem que existem.
 - **Imagem de 2008 no ar.** Ver se a conta do servidor publicado consegue abrir o conjunto SPOT
   ([12-spot-2008.md](12-spot-2008.md) §2). Se não conseguir, pedir o acesso ao Google ou tirar a frase.
-- **Colchetes:** equipe.
+- **Colchetes:** sobrenome, papel, experiência e horas por semana de Clayton, Carlos e Bernardo. De Leandro,
+  confirmar o vínculo com a UBC e os trabalhos com dados do CAR. Sobra pouco espaço: o campo aceita 1000 caracteres.
 - **Integração com o Meu Imóvel Rural** é proposta. Não há acordo com o MGI.
 - **Acessibilidade:** verificada com programa (axe) e só com teclado. Não foi testada com leitor de tela
   nem com pessoas que o usam. Não escrever "em conformidade" antes disso.
