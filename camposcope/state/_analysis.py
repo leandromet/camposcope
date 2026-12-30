@@ -12,6 +12,7 @@ that cannot cross the WebSocket lives here).
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Dict, List
 
@@ -512,7 +513,7 @@ class SpotCoverageMixin(rx.State, mixin=True):
             return
 
         try:
-            summary, prov = spot.coverage(geom)
+            summary, prov = await asyncio.to_thread(spot.coverage, geom)
         except Exception as exc:                       # noqa: BLE001
             logger.exception("SPOT coverage failed")
             async with self:

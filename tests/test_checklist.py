@@ -169,3 +169,56 @@ def test_the_public_service_never_blocks_the_other_visitors():
         src = (ROOT / "camposcope" / "state" / name).read_text()
         body = src[src.index("class "):]
         assert not re.search(r"= sicar\.(by_code|at_point|count_in|list_in)|= lookup_overlaps", body)
+
+
+@pytest.mark.parametrize("computed", [61.20, 70.0])
+def test_the_local_area_is_told_with_its_condition(computed):
+    rows = {r["key"]: r for r in ck.checklist(record(), declared_ha=61.19, computed_ha=computed, local_ha=61.27,
+                                              overlaps=[], overlaps_checked=True, overlaps_error="", lang="pt")}
+    assert "61,27 ha" in rows["area"]["action"] and "pode ser" in rows["area"]["action"]
+
+
+# --- the land in 2008 --------------------------------------------------------
+def spot_summary(first="2008-05-22", last="2008-06-11", before=100.0, covered=100.0):
+    return {"has_coverage": True, "covered_pct": covered, "date_min": first, "date_max": last,
+            "pre_cutoff_pct": before, "cutoff": "2008-07-22"}
+
+
+@pytest.mark.parametrize("summary,said", [
+    (spot_summary(), "É tudo de antes"),
+    (spot_summary("2008-10-11", "2008-10-11", 0.0, 35.0), "é tudo de depois"),
+    (spot_summary("2008-04-12", "2008-07-26", 45.0), "45% é de antes"),
+    (spot_summary("2008-04-12", "2008-07-26", 99.9), "99% é de antes"),
+    ({"has_coverage": False}, "Não há imagem"),
+])
+def test_2008_image_never_goes_without_its_dates(summary, said):
+    text = ck.land_2008(summary, "pt")
+    assert said in text
+    if summary["has_coverage"]:
+        assert "2008" in text and ("35%" in text) == (summary["covered_pct"] == 35.0)
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+def test_2008_words_give_no_verdict(lang):
+    said = " ".join(v for k, v in ck.words(lang).items() if k.startswith("y2008")).lower()
+    for word in ("consolidad", "irregular", "passivo", "regulariz", "illegal", "ilegal"):
+        assert word not in said
+
+
+def test_2008_page_is_added_only_with_both_images(no_network):
+    import io
+    from datetime import datetime, timezone
+
+    from PIL import Image
+    req = request()
+    comp, credit = sheet._map(req)
+    when = datetime(2026, 12, 30, tzinfo=timezone.utc)
+    picture = io.BytesIO()
+    Image.new("RGB", (comp.view.px_w, comp.view.px_h), "#557755").save(picture, "JPEG")
+    old = sheet._map(req)[0]
+    old.backdrop = picture.getvalue()
+    pages = lambda: sheet._draw(req, comp, credit, 10, when, (old, "x"))[0].count(b"/Type /Page\n")   # noqa: E731
+    assert pages() == 1
+    comp.backdrop = picture.getvalue()
+    assert pages() == 2
+    assert sheet._map_2008(req) is None         # Earth Engine is down here: the sheet goes on without it

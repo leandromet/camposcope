@@ -55,7 +55,9 @@ _T: Dict[str, Dict[str, str]] = {
         "area_same": "O cadastro declara {a} ha. O desenho no mapa tem {b} ha. É quase igual.",
         "area_more": "O cadastro declara {a} ha. O desenho no mapa tem {b} ha: {d} ha a mais.",
         "area_less": "O cadastro declara {a} ha. O desenho no mapa tem {b} ha: {d} ha a menos.",
-        "area_do": "Veja qual dos dois números combina com o documento da terra.",
+        "area_do": "Veja qual número combina com o documento da terra.",
+        "area_local": "Pelo método do Incra, o desenho tem {c} ha. Se a terra tem certificação do Incra, esse número "
+                      "pode ser o mais próximo da matrícula.",
         "overlap": "Vizinhos por cima do desenho",
         "overlap_none": "Nenhum outro cadastro passa por cima deste desenho.",
         "overlap_one": "Outro cadastro passa por cima deste desenho. Ele cobre {ha} ha, ou {pct}% da área.",
@@ -99,7 +101,7 @@ _T: Dict[str, Dict[str, str]] = {
         "new_tab": "abre em outra aba",
         "sheet": "Baixar a folha para imprimir", "sheet_wait": "Fazendo a folha. Leva alguns segundos…",
         "sheet_failed": "Não foi possível fazer a folha. Tente de novo.",
-        "sheet_note": "Uma página em PDF, com o mapa. Funciona sem internet depois de baixada. Ela mostra o código e o "
+        "sheet_note": "Uma página em PDF, com o mapa, e outra com a terra em 2008 quando há imagem. Funciona sem internet depois de baixada. Ela mostra o código e o "
                       "lugar do imóvel: pense em para quem vai mandar.",
         "retry": "Perguntar de novo",
         "property": "Imóvel rural em {place}", "code": "Código do CAR",
@@ -110,6 +112,22 @@ _T: Dict[str, Dict[str, str]] = {
         "qr": "Aponte a câmera do celular para abrir este imóvel no Camposcope.",
         "made": "Dados do CAR consultados em {q}. Folha feita em {d}.",
         "file": "folha-do-cadastro",
+        "y2008": "A terra em 2008",
+        "y2008_why": "O Código Florestal, de 2012, usa o dia 22 de julho de 2008 como data de corte. Há imagens de "
+                     "satélite detalhadas de perto dessa data para boa parte do país.",
+        "y2008_show": "Ver a imagem de 2008", "y2008_back": "Voltar ao mapa de hoje", "y2008_wait": "Buscando a imagem…",
+        "y2008_day": "Sobre este imóvel, a imagem é de {a}.",
+        "y2008_days": "Sobre este imóvel, as imagens são de {a} a {b}.",
+        "y2008_before": "É tudo de antes da data de corte.",
+        "y2008_after": "Atenção: é tudo de depois da data de corte.",
+        "y2008_mixed": "Atenção: {p}% é de antes da data de corte. O resto é de depois.",
+        "y2008_part": "A imagem cobre {c}% do imóvel.",
+        "y2008_none": "Não há imagem deste conjunto sobre este imóvel.",
+        "y2008_failed": "Não foi possível buscar a imagem de 2008. Tente de novo mais tarde.",
+        "y2008_limit": "A imagem ajuda a lembrar como era a terra. Ela não diz se uma área pode ser usada ou precisa "
+                       "ser recuperada. Quem decide é o órgão ambiental.",
+        "y2008_then": "Perto de 2008", "y2008_now": "Imagem recente",
+        "y2008_credit": "Imagem: Google LLC, Brazil Forest Imagery Dataset 2008, feito com imagens SPOT (CNES).",
     },
     "en": {
         "tag_look": "Worth checking", "tag_info": "Good to know", "tag_same": "No difference",
@@ -118,7 +136,9 @@ _T: Dict[str, Dict[str, str]] = {
         "area_same": "The record declares {a} ha. The outline on the map has {b} ha. Almost the same.",
         "area_more": "The record declares {a} ha. The outline on the map has {b} ha: {d} ha more.",
         "area_less": "The record declares {a} ha. The outline on the map has {b} ha: {d} ha less.",
-        "area_do": "See which of the two numbers matches the land document.",
+        "area_do": "See which number matches the land document.",
+        "area_local": "By the method of Incra, the land agency, the outline has {c} ha. If Incra certified the land, "
+                      "this number may be the closest to the land title.",
         "overlap": "Neighbours over the outline",
         "overlap_none": "No other record covers this outline.",
         "overlap_one": "Another record covers part of this outline: {ha} ha, or {pct}% of the area.",
@@ -161,7 +181,7 @@ _T: Dict[str, Dict[str, str]] = {
         "new_tab": "opens in another tab",
         "sheet": "Download the sheet to print", "sheet_wait": "Making the sheet. It takes a few seconds…",
         "sheet_failed": "The sheet could not be made. Try again.",
-        "sheet_note": "One PDF page, with the map. It works offline once downloaded. It shows the code and the place of "
+        "sheet_note": "One PDF page, with the map, and another with the land in 2008 where there is an image. It works offline once downloaded. It shows the code and the place of "
                       "the property: think about who you send it to.",
         "retry": "Ask again",
         "property": "Rural property in {place}", "code": "CAR code",
@@ -172,6 +192,22 @@ _T: Dict[str, Dict[str, str]] = {
         "qr": "Point a phone camera here to open this property in Camposcope.",
         "made": "CAR data read on {q}. Sheet made on {d}.",
         "file": "record-sheet",
+        "y2008": "The land in 2008",
+        "y2008_why": "The Forest Code, a law of 2012, uses 22 July 2008 as its cut-off date. For much of the country "
+                     "there are detailed satellite images from close to that date.",
+        "y2008_show": "See the 2008 image", "y2008_back": "Back to today's map", "y2008_wait": "Looking for the image…",
+        "y2008_day": "Over this property, the image is from {a}.",
+        "y2008_days": "Over this property, the images are from {a} to {b}.",
+        "y2008_before": "All of it is from before the cut-off date.",
+        "y2008_after": "Take care: all of it is from after the cut-off date.",
+        "y2008_mixed": "Take care: {p}% is from before the cut-off date. The rest is from after.",
+        "y2008_part": "The image covers {c}% of the property.",
+        "y2008_none": "This set has no image over this property.",
+        "y2008_failed": "The 2008 image could not be fetched. Try again later.",
+        "y2008_limit": "The image helps to recall how the land was. It does not say whether an area may be used or has "
+                       "to be restored. The environmental agency decides.",
+        "y2008_then": "Around 2008", "y2008_now": "Recent image",
+        "y2008_credit": "Image: Google LLC, Brazil Forest Imagery Dataset 2008, made from SPOT images (CNES).",
     },
 }
 
@@ -198,7 +234,32 @@ def real_overlaps(overlaps: Sequence[Mapping[str, Any]]) -> List[Mapping[str, An
                   key=lambda o: -float(o["overlap_ha"]))
 
 
-def checklist(imovel: Mapping[str, Any], *, declared_ha: float, computed_ha: float,
+def land_2008(summary: Mapping[str, Any], lang: str) -> str:
+    """When the 2008 images over this property were taken, in words (``services/spot.py`` measures it).
+
+    The mosaic is of *about* 2008 and in places it is later than the law's date, so the picture never
+    goes without this. Dates of photographs only, nothing about the land (doc/12 §4).
+    """
+    t = words(lang)
+    if not summary.get("has_coverage"):
+        return t["y2008_none"]
+    first, last, cut = summary["date_min"], summary["date_max"], summary["cutoff"]
+    out = [t["y2008_day"].format(a=fmt_date(first, lang)) if first == last
+           else t["y2008_days"].format(a=fmt_date(first, lang), b=fmt_date(last, lang))]
+    before = summary.get("pre_cutoff_pct")
+    if last < cut:
+        out.append(t["y2008_before"])
+    elif first >= cut:
+        out.append(t["y2008_after"])
+    elif before is not None:
+        out.append(t["y2008_mixed"].format(p=fmt_num(min(max(before, 1), 99), 0, lang)))
+    covered = summary.get("covered_pct")
+    if covered is not None and covered < 99.5:
+        out.append(t["y2008_part"].format(c=fmt_num(max(covered, 1), 0, lang)))
+    return " ".join(out)
+
+
+def checklist(imovel: Mapping[str, Any], *, declared_ha: float, computed_ha: float, local_ha: float = 0.0,
               overlaps: Sequence[Mapping[str, Any]], overlaps_checked: bool, overlaps_error: str,
               lang: str = "pt") -> List[Dict[str, str]]:
     """The points, those worth a look first. ``key state tag title text action``, all strings.
@@ -245,10 +306,12 @@ def checklist(imovel: Mapping[str, Any], *, declared_ha: float, computed_ha: flo
         places = 2 if max(a, b) < 100 else 1
         sa, sb = round(a, places), round(b, places)
         kw = dict(a=fmt_num(sa, places, L), b=fmt_num(sb, places, L), d=fmt_num(abs(sb - sa), places, L))
+        local = t["area_local"].format(c=fmt_num(local_ha, places, L)) if local_ha else ""
         if area_differs(a, b):
-            add("area", LOOK, t["area_more" if b > a else "area_less"].format(**kw), t["area_do"])
+            add("area", LOOK, t["area_more" if b > a else "area_less"].format(**kw),
+                " ".join(filter(None, (t["area_do"], local))))
         else:
-            add("area", SAME, t["area_same"].format(**kw))
+            add("area", SAME, t["area_same"].format(**kw), local)
 
     # the stage, quoted
     stage = str(imovel.get("condicao") or "").strip()

@@ -50,6 +50,7 @@ def test_every_exported_result_is_cleared():
               # (and the overlaps reset) by ZonesMixin.build_zones, which
               # both adopt paths call right after clearing (see below).
               "overlaps", "overlaps_checked", "area_calculada_ha",
+              "area_local_ha", "area_utm_zone",
               "area_delta_ha", "area_delta_pct"}
     missing = sorted(gathered - exempt - set(PROPERTY_RESULT_DEFAULTS))
     assert not missing, f"exported but never cleared on property change: {missing}"

@@ -168,9 +168,14 @@ TRANSLATIONS_EN: dict[str, str] = {
     "cadastro_codigo": "Code",
     "cadastro_municipio": "Municipality",
     "cadastro_area_declarada": "Declared area",
-    "cadastro_area_calculada": "Computed area (geometry)",
+    "cadastro_area_utm": "Area of the outline, in UTM zone",
+    "cadastro_area_local": "Area of the outline, in the local system",
+    "cadastro_area_note": (
+        "The UTM area is the one compared with the declared area. The local system is the method Incra, the land "
+        "agency, requires in certified surveys: for a certified property, that area may be the closest to the land title."
+    ),
     "cadastro_area_disagreement_prefix": (
-        "The declared area and the geometry's area differ by"
+        "The declared area and the outline's UTM area differ by"
     ),
     "cadastro_area_disagreement_suffix": "Both are shown as they are.",
     "cadastro_modulos_fiscais": "Fiscal modules",

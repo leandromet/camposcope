@@ -170,9 +170,14 @@ TRANSLATIONS_PT: dict[str, str] = {
     "cadastro_codigo": "Código",
     "cadastro_municipio": "Município",
     "cadastro_area_declarada": "Área declarada",
-    "cadastro_area_calculada": "Área do desenho no mapa",
+    "cadastro_area_utm": "Área do desenho, em UTM fuso",
+    "cadastro_area_local": "Área do desenho, no sistema local",
+    "cadastro_area_note": (
+        "A área em UTM é a que se compara com a declarada. O sistema local é o método que o Incra "
+        "exige no georreferenciamento: se a terra é certificada, essa área pode ser a mais próxima da matrícula."
+    ),
     "cadastro_area_disagreement_prefix": (
-        "A área declarada e a área da geometria diferem em"
+        "A área declarada e a área do desenho em UTM diferem em"
     ),
     "cadastro_area_disagreement_suffix": "Ambas são exibidas como estão.",
     "cadastro_modulos_fiscais": "Módulos fiscais",

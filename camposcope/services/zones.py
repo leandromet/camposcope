@@ -41,7 +41,7 @@ WGS84 = CRS.from_epsg(4326)
 #: This is the Albers projection IBGE itself measures areas in, on SIRGAS 2000 (GRS80): "Malha
 #: Municipal Digital e Áreas Territoriais 2024, Notas metodológicas 01/2025", Apêndice B. IBGE also
 #: shifts the origin (5 000 000, 10 000 000), which moves coordinates and changes no area.
-#: UTM is not used for areas: it keeps shapes, not areas, and is off by -0.08 % on a zone's central
+#: UTM is used only beside the declared area (``area_utm_ha``): it keeps shapes, not areas, and is off by -0.08 % on a zone's central
 #: meridian to about +0.2 % at its edge near the Equator.
 BRAZIL_EQUAL_AREA = CRS.from_proj4(
     "+proj=aea +lat_1=-2 +lat_2=-22 +lat_0=-12 +lon_0=-54 "
@@ -143,12 +143,51 @@ def centroid(geojson: Dict[str, Any]) -> List[float]:
 def area_ha(geojson: Dict[str, Any]) -> float:
     """Geometric area in hectares, in an equal-area projection.
 
-    This is the number compared against the cadastre's **declared** ``area``
-    (decision D6). It never replaces it.
+    What every zone and analysis uses. The comparison with the cadastre's **declared**
+    ``area`` (decision D6) uses :func:`area_utm_ha`, and never replaces it.
     """
     geom = shape(geojson)
     projected = _reproject(geom, WGS84, BRAZIL_EQUAL_AREA)
     return projected.area / 10_000.0
+
+
+def utm_zone(geojson: Dict[str, Any]) -> str:
+    """The UTM zone the property is measured in, as written in Brazil: ``"21 S"``."""
+    c = shape(geojson).centroid
+    return f"{int((c.x + 180) // 6) + 1} {'S' if c.y < 0 else 'N'}"
+
+
+def area_utm_ha(geojson: Dict[str, Any]) -> float:
+    """Area in UTM on SIRGAS 2000, in the zone of the centroid: how a CAR area is usually measured,
+    so the one to set beside the declared area. Off by -0.08 % to about +0.2 % from the true area."""
+    number, half = utm_zone(geojson).split()
+    utm = CRS.from_proj4(f"+proj=utm +zone={number} {'+south ' if half == 'S' else ''}+ellps=GRS80 +units=m +no_defs")
+    return _reproject(shape(geojson), WGS84, utm).area / 10_000.0
+
+
+def area_local_ha(geojson: Dict[str, Any]) -> float:
+    """Area in a local geodetic system, as Incra requires for certified properties (Norma Técnica
+    para Georreferenciamento de Imóveis Rurais, 3ª ed., item 4.6): east and north in the plane that
+    touches the ellipsoid at the mean of the vertices.
+
+    CAR outlines carry no altitude, so the plane is at sea level. Incra's uses the altitude of the
+    vertices, which adds about 0.03 % for each 1000 m.
+    """
+    geom = shape(geojson)
+    # A closed ring repeats its first vertex; the mean counts it once.
+    points = [p for poly in getattr(geom, "geoms", [geom]) for ring in (poly.exterior, *poly.interiors)
+              for p in ring.coords[:-1]]
+    lon = sum(p[0] for p in points) / len(points)
+    lat = sum(p[1] for p in points) / len(points)
+    local = Transformer.from_pipeline(
+        "+proj=pipeline +step +proj=unitconvert +xy_in=deg +xy_out=rad +step +proj=cart +ellps=GRS80 "
+        f"+step +proj=topocentric +ellps=GRS80 +lon_0={lon} +lat_0={lat} +h_0=0")
+
+    def plane(x, y, z=None):
+        east, north, _up = local.transform(x, y, [0.0] * len(x))
+        return east, north
+
+    return shapely_transform(plane, geom).area / 10_000.0
 
 
 # --------------------------------------------------------------------------- #
@@ -163,7 +202,9 @@ class AreaCheck:
     """
 
     declared_ha: float
-    computed_ha: float
+    computed_ha: float      # in UTM, as the declared one usually is
+    local_ha: float = 0.0   # in the local geodetic system
+    zone: str = ""
 
     @property
     def delta_ha(self) -> float:
@@ -184,7 +225,8 @@ class AreaCheck:
 
 
 def check_area(declared_ha: float, geojson: Dict[str, Any]) -> AreaCheck:
-    return AreaCheck(declared_ha=float(declared_ha), computed_ha=area_ha(geojson))
+    return AreaCheck(declared_ha=float(declared_ha), computed_ha=area_utm_ha(geojson),
+                     local_ha=area_local_ha(geojson), zone=utm_zone(geojson))
 
 
 # --------------------------------------------------------------------------- #

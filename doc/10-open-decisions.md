@@ -110,6 +110,12 @@ information — it is one of the few things Camposcope can say that a CAR extrac
 **Open:** what counts as "materially"? Proposed: flag above 2 % or 5 ha, whichever is
 larger. Needs a look at the real distribution.
 
+**2026-12-30.** The outline is measured three ways, all on SIRGAS 2000 (`services/zones.py`):
+UTM in the property's zone is what is set beside the declared area, as CAR users work in UTM (on the
+four records at hand it is the closer one, though never equal; no official text on SICAR's own method
+was found); the local geodetic system follows Incra's Norma Técnica, 3rd ed., item 4.6, at sea level,
+and may be the closest to the title of a certified property; IBGE's Albers stays for zones and analyses.
+
 ## D7 — Show overlaps, choose explicitly, never dissolve
 
 **Chosen.** A click returning several properties raises a chooser; overlaps with

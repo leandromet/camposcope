@@ -259,6 +259,8 @@ def build_imovel_report(
     overlaps_checked: bool = False,
     overlaps_error: str = "",
     area_calculada_ha: float = 0.0,
+    area_local_ha: float = 0.0,
+    area_utm_zone: str = "",
     area_delta_ha: float = 0.0,
     area_delta_pct: float = 0.0,
     zones_geojson: Dict[str, Any] | None = None,
@@ -345,7 +347,7 @@ def build_imovel_report(
     if square:
         kv += [(T("kv_kind_square"), T("kv_kind_square_value")),
                (T("kv_coordinates"), str(imovel.get("coordinates") or "—")),
-               (T("kv_area_calculada"), fmt_ha(area_calculada_ha, 1, lang))]
+               (T("kv_area_square"), fmt_ha(area_calculada_ha, 1, lang))]
     else:
         muni = str(imovel.get("municipio") or "—")
         if imovel.get("cod_municipio_ibge"):
@@ -364,7 +366,8 @@ def build_imovel_report(
             (T("kv_m_fiscal"), fmt_num(m_fiscal, 2, lang) if m_fiscal not in (None, "")
              else "—"),
             (T("kv_area_declarada"), fmt_ha(imovel.get("area_declarada_ha"), 2, lang)),
-            (T("kv_area_calculada"), fmt_ha(area_calculada_ha, 2, lang)),
+            (f"{T('kv_area_calculada')} {area_utm_zone}".strip(), fmt_ha(area_calculada_ha, 2, lang)),
+            *([(T("kv_area_local"), fmt_ha(area_local_ha, 2, lang))] if area_local_ha else []),
             (T("kv_area_delta"), f"{rt.signed(area_delta_ha, 2, lang)} ha "
                                  f"({rt.signed(area_delta_pct, 1, lang)}"
                                  f"{'' if lang == 'en' else ' '}%)"),
@@ -388,6 +391,7 @@ def build_imovel_report(
         ident_blocks.append(rk.Paragraph(rt.area_text(
             float(imovel.get("area_declarada_ha") or 0.0), area_calculada_ha,
             area_delta_pct, lang)))
+        ident_blocks.append(rk.Paragraph(T("area_methods")))
     sections.append(rk.Section(T("sec_identification"), ident_blocks, key="identification"))
 
     # 1b — zones ---------------------------------------------------------- #

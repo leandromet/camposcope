@@ -317,6 +317,8 @@ def imovel_workbook(
     overlaps: list[dict[str, Any]] | None = None,
     overlaps_checked: bool = False,
     area_calculada_ha: float = 0.0,
+    area_local_ha: float = 0.0,
+    area_utm_zone: str = "",
     area_delta_ha: float = 0.0,
     area_delta_pct: float = 0.0,
     include_gbif: bool = False,
@@ -355,9 +357,10 @@ def imovel_workbook(
         ["UF", imovel.get("uf", "")],
         ["município", imovel.get("municipio", "")],
         ["área declarada (ha)", imovel.get("area_declarada_ha", "")],
-        ["área calculada do polígono (ha)", area_calculada_ha or ""],
-        ["diferença calculada − declarada (ha)", area_delta_ha if area_calculada_ha else ""],
-        ["diferença calculada − declarada (%)", area_delta_pct if area_calculada_ha else ""],
+        [f"área do desenho em UTM SIRGAS 2000, fuso {area_utm_zone} (ha)", area_calculada_ha or ""],
+        ["área do desenho no sistema geodésico local, ao nível do mar (ha)", area_local_ha or ""],
+        ["diferença UTM − declarada (ha)", area_delta_ha if area_calculada_ha else ""],
+        ["diferença UTM − declarada (%)", area_delta_pct if area_calculada_ha else ""],
         ["registros do CAR sobrepostos",
          ("; ".join(f"{o.get('cod_imovel', '')} ({o.get('overlap_ha', '')} ha)"
                     for o in overlaps) or "nenhum encontrado")

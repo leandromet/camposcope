@@ -69,8 +69,10 @@ def _area_block() -> rx.Component:
     return rx.vstack(
         _row(AppState.tr["cadastro_area_declarada"],
              f"{AppState.area_declarada_ha} ha", emphasis=True),
-        _row(AppState.tr["cadastro_area_calculada"],
+        _row(f"{AppState.tr['cadastro_area_utm']} {AppState.area_utm_zone}",
              f"{AppState.area_calculada_ha} ha"),
+        _row(AppState.tr["cadastro_area_local"], f"{AppState.area_local_ha} ha"),
+        rx.text(AppState.tr["cadastro_area_note"], size="1", color=MUTED, line_height="1.45"),
         rx.cond(
             AppState.area_flagged,
             rx.callout(

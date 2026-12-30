@@ -184,6 +184,7 @@ Naturametrics' app entry, along with the comment explaining why.
 
 - The card (`services/checklist.py`, `components/checklist.py`) reads the public record and the outline and lists points to look at: neighbours over the outline, size, status, stage, last change, fiscal modules. It quotes `condicao` as SICAR gives it, uses no traffic-light colours and gives no verdict. Each point says what a person can do next.
 - The sheet (`services/sheet.py`) is the same list on one A4 page, with the map, boxes to tick, how to correct the record and a link back.
+- "The land in 2008" is an extra: a button puts the SPOT 2008 mosaic under the outline, with the dates of the images over that property beside it (doc/12), and the sheet gets a second page with 2008 and a recent image in the same frame. Where there is no image, the card says so and the sheet stays at one page.
 - Overlaps are asked for as soon as a property is chosen, one request more than before. When SICAR does not answer, the card says so and offers to ask again.
 
 ## Accessibility

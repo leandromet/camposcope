@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ..config.settings import SPOT_ENABLED
 from ..services.checklist import HOW, LOOK
 from ..state import AppState
 from .layout import ACCENT, BORDER, MUTED
@@ -53,6 +54,34 @@ def _step(key: str, label: str, href: str) -> rx.Component:
     )
 
 
+def _land_2008() -> rx.Component:
+    """The 2008 image, for whoever wants it: the law's date, the dates of the pictures, one button."""
+    return rx.cond(
+        SPOT_ENABLED,
+        rx.box(
+            rx.el.h3(AppState.ck["y2008"], style={"fontSize": "15px", "fontWeight": "700", "margin": "0 0 2px"}),
+            rx.el.p(AppState.ck["y2008_why"], style={**_BODY, "margin": "0 0 6px"}),
+            rx.box(
+                rx.cond(AppState.land_2008_text != "",
+                        rx.el.p(AppState.land_2008_text, style={**_BODY, "margin": "0 0 6px", "fontWeight": "600"})),
+                rx.cond(AppState.land_2008_failed,
+                        rx.el.p(AppState.ck["y2008_failed"], style={**_BODY, "margin": "0 0 6px"})),
+                role="status",
+            ),
+            rx.cond(
+                AppState.land_2008_shown,
+                rx.button(AppState.ck["y2008_back"], on_click=AppState.hide_2008, size="2", variant="soft",
+                          color_scheme=ACCENT),
+                rx.button(rx.cond(AppState.land_2008_busy, AppState.ck["y2008_wait"], AppState.ck["y2008_show"]),
+                          on_click=AppState.show_2008, disabled=AppState.land_2008_busy, size="2", variant="soft",
+                          color_scheme=ACCENT),
+            ),
+            rx.el.p(AppState.ck["y2008_limit"], style={**_BODY, "fontSize": "13px", "margin": "6px 0 0"}, color=MUTED),
+            border_top=BORDER, padding="10px 0",
+        ),
+    )
+
+
 def checklist_card(id_prefix: str) -> rx.Component:
     """``id_prefix``: the page holds the card twice, in the side panel and in the phone sheet."""
     title_id = f"{id_prefix}-checklist"
@@ -64,6 +93,7 @@ def checklist_card(id_prefix: str) -> rx.Component:
             rx.el.p(AppState.ck["intro"], style={**_BODY, "margin": "4px 0 8px"}, color=MUTED),
             rx.el.ul(rx.foreach(AppState.checklist, _point), aria_live="polite",
                      style={"margin": "0", "padding": "0"}),
+            _land_2008(),
             rx.box(
                 rx.el.h3(AppState.ck["how"], style={"fontSize": "15px", "fontWeight": "700", "margin": "0 0 6px"}),
                 rx.el.ol(*[_step(*step) for step in HOW],

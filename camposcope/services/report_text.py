@@ -55,7 +55,14 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "kv_data_atualizacao": "Data da última atualização",
         "kv_m_fiscal": "Módulos fiscais",
         "kv_area_declarada": "Área declarada",
-        "kv_area_calculada": "Área calculada do polígono",
+        "kv_area_calculada": "Área do desenho, em UTM fuso",
+        "kv_area_square": "Área calculada do polígono",
+        "kv_area_local": "Área do desenho, no sistema local",
+        "area_methods": "Há três formas de medir o mesmo desenho, todas em SIRGAS 2000. A área em UTM é a que se "
+                        "compara com a declarada. A do sistema geodésico local segue o método que o Incra exige no "
+                        "georreferenciamento (Norma Técnica, 3ª edição, item 4.6), aqui ao nível do mar: em imóvel "
+                        "certificado, pode ser a mais próxima da matrícula. As áreas das zonas e das análises usam a "
+                        "projeção de Albers do IBGE, que não distorce áreas.",
         "kv_area_delta": "Diferença (calculada - declarada)",
         "kv_queried_at": "Cadastro lido em",
         "kv_coordinates": "Ponto central",
@@ -285,7 +292,14 @@ TEMPLATES: Dict[str, Dict[str, str]] = {
         "kv_data_atualizacao": "Last updated",
         "kv_m_fiscal": "Fiscal modules",
         "kv_area_declarada": "Declared area",
-        "kv_area_calculada": "Area computed from the polygon",
+        "kv_area_calculada": "Area of the outline, in UTM zone",
+        "kv_area_square": "Area computed from the polygon",
+        "kv_area_local": "Area of the outline, in the local system",
+        "area_methods": "There are three ways to measure the same outline, all in SIRGAS 2000. The UTM area is the one "
+                        "compared with the declared area. The one in the local geodetic system follows the method "
+                        "Incra, the land agency, requires in certified surveys (Norma Técnica, 3rd edition, item 4.6), "
+                        "here at sea level: for a certified property it may be the closest to the land title. The areas "
+                        "of the zones and analyses use IBGE's Albers projection, which does not distort areas.",
         "kv_area_delta": "Difference (computed - declared)",
         "kv_queried_at": "Registry read on",
         "kv_coordinates": "Centre point",

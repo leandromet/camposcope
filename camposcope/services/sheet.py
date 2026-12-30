@@ -25,6 +25,7 @@ from .. import report_kit as rk
 from ..components.place_link import _text as link_value
 from ..config.citation import APP_URL
 from ..config.mapbiomas import MAPBIOMAS_YEAR_END
+from ..config.settings import SPOT_ENABLED
 from ..config.sicar import disclosure_for
 from ..report_kit import maps as kmaps
 from ..report_kit import share, style
@@ -78,10 +79,35 @@ def _overlap(req: SheetRequest) -> Dict[str, Any]:
         return {}
 
 
+def _view(req: SheetRequest):
+    return share.view_for([req.outline], 720, round(720 * MAP_H / MAP_W))
+
+
+def _map_2008(req: SheetRequest) -> Optional[tuple[rk.MapComposition, str]]:
+    """The same frame in the 2008 images and what to say of their dates. ``None`` where the set has no
+    image or did not answer: the sheet is then the one page it always was."""
+    if not SPOT_ENABLED:
+        return None
+    try:
+        from . import layers, spot
+        summary, _ = spot.coverage(req.outline)
+        if not summary.get("has_coverage"):
+            return None
+        view = _view(req)
+        comp = rk.MapComposition(view=view, vectors=[rk.VectorLayer(req.outline, stroke="#ffffff", width_pt=3.4),
+                                                     rk.VectorLayer(req.outline, stroke=HOME, width_pt=2.0)])
+        comp.backdrop = kmaps.fetch_thumbnail(layers.spot_image("spot_2008_visual", visualize=True), view, "jpg",
+                                              timeout=45, cache_key="spot_2008_visual")
+        return comp, ck.land_2008(summary, req.lang)
+    except Exception as exc:                           # noqa: BLE001
+        logger.warning("Sheet: no 2008 image: %s", type(exc).__name__)
+        return None
+
+
 def _map(req: SheetRequest) -> tuple[rk.MapComposition, str]:
     """The map and the line under it."""
     t = ck.words(req.lang)
-    view = share.view_for([req.outline], 720, round(720 * MAP_H / MAP_W))
+    view = _view(req)
     vectors = [rk.VectorLayer(req.outline, stroke="#ffffff", width_pt=3.4),
                rk.VectorLayer(req.outline, stroke=HOME, width_pt=2.0)]
     over = _overlap(req)
@@ -134,7 +160,33 @@ class _Page:
         return h
 
 
-def _draw(req: SheetRequest, comp, credit: str, size: float, when: datetime) -> tuple[bytes, float]:
+def _draw_2008(c: canvas.Canvas, req: SheetRequest, comp, credit: str, then) -> None:
+    """The extra page: 2008 above, a recent image below, in the same frame."""
+    t, imovel = ck.words(req.lang), req.imovel
+    old, dates = then
+    now = rk.MapComposition(view=comp.view, vectors=old.vectors)     # the same outline, nothing else
+    now.backdrop = comp.backdrop
+    p = _Page(c, TEXT_PT)
+    left, full = MARGIN, p.w - 2 * MARGIN
+    place = " / ".join(x for x in (imovel.get("municipio"), imovel.get("uf")) if x)
+    p.text(t["y2008"], left, full, size=19, bold=True, color=ACCENT, gap=1.5 * mm)
+    p.text(f"{t['property'].format(place=place)} · {imovel['cod_imovel']}", left, full, size=MIN_TEXT_PT, gap=3 * mm)
+    p.text(t["y2008_why"], left, full, gap=1.5 * mm)
+    p.text(f"**{dates}**", left, full, gap=4 * mm)
+    for name, one, line in ((t["y2008_then"], old, t["y2008_credit"]), (t["y2008_now"], now, credit)):
+        p.text(name, left, full, size=12.5, bold=True, gap=1 * mm)
+        flow = MapFlowable(one, MAP_W * 1.12)
+        flow.wrap(MAP_W * 1.12, 1000)
+        flow.drawOn(c, left, p.y - flow.height)
+        p.y -= flow.height + 1.5 * mm
+        p.text(line, left, full, size=SMALL_PT, color=style.MUTED, gap=4 * mm)
+    p.text(t["y2008_limit"], left, full)
+    if p.y < MARGIN / 2:
+        logger.warning("Record sheet: the 2008 page is %.0f points too long", MARGIN / 2 - p.y)
+    c.showPage()
+
+
+def _draw(req: SheetRequest, comp, credit: str, size: float, when: datetime, then=None) -> tuple[bytes, float]:
     """The PDF at one text size, and the room left above the bottom margin (negative: it does not fit)."""
     t, L = ck.words(req.lang), req.lang
     buf = io.BytesIO()
@@ -213,18 +265,25 @@ def _draw(req: SheetRequest, comp, credit: str, size: float, when: datetime) -> 
     p.text(t["made"].format(q=fmt_date(imovel.get("queried_at"), L), d=fmt_date(when, L)), x, w, size=SMALL_PT,
            color=style.MUTED)
     c.showPage()
+    if then and comp.backdrop:          # without today's image there is nothing to set beside it
+        _draw_2008(c, req, comp, credit, then)
     c.save()
     return buf.getvalue(), min(p.y, top - qr) - 9 * mm
 
 
 def build(req: SheetRequest, when: Optional[datetime] = None) -> bytes:
-    """The PDF. Blocking: it may wait for the background image. Always one page: the text goes from
-    eleven and a half points down to nine when the points are long."""
-    comp, credit = _map(req)
+    """The PDF. Blocking: it may wait for the images. The record is always one page: the text goes from
+    eleven and a half points down to nine when the points are long. A second page has the land in 2008,
+    where there is an image of it."""
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(1) as pool:
+        waiting = pool.submit(_map_2008, req)
+        comp, credit = _map(req)
+        then = waiting.result()
     when = when or datetime.now(timezone.utc)
     size = TEXT_PT
     while True:
-        data, room = _draw(req, comp, credit, size, when)
+        data, room = _draw(req, comp, credit, size, when, then)
         if room >= 0 or size <= MIN_TEXT_PT:
             if room < 0:
                 logger.warning("Record sheet: %.0f points too long", -room)

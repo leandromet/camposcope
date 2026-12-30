@@ -46,7 +46,10 @@ class ZonesMixin(rx.State, mixin=True):
 
     #: Declared vs. computed (decision D6). The disagreement is information.
     area_declarada_ha: float = 0.0
+    #: The outline in UTM SIRGAS 2000, and in a local geodetic system (services/zones.py).
     area_calculada_ha: float = 0.0
+    area_local_ha: float = 0.0
+    area_utm_zone: str = ""
     area_delta_ha: float = 0.0
     area_delta_pct: float = 0.0
     area_flagged: bool = False
@@ -149,6 +152,8 @@ class ZonesMixin(rx.State, mixin=True):
         check = zones_svc.check_area(declared, geojson)
         self.area_declarada_ha = check.declared_ha
         self.area_calculada_ha = round(check.computed_ha, 4)
+        self.area_local_ha = round(check.local_ha, 4)
+        self.area_utm_zone = check.zone
         self.area_delta_ha = round(check.delta_ha, 4)
         self.area_delta_pct = round(check.delta_pct, 3)
         self.area_flagged = check.flagged

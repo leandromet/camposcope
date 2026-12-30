@@ -52,6 +52,7 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "scene_specs": {}, "_scene_area": "",
     "heat_running": False, "heat_failed": False, "heat_rows": [], "heat_provenance": {},
     "sheet_busy": False, "sheet_failed": False,
+    "land_2008": {}, "land_2008_busy": False, "land_2008_failed": False,
     "share_image_busy": "", "share_image_failed": False, "share_image_named": False,
 }
 

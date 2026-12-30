@@ -164,6 +164,8 @@ class ExportMixin(rx.State, mixin=True):
             overlaps=plain(self.overlaps),
             overlaps_checked=self.overlaps_checked,
             area_calculada_ha=self.area_calculada_ha,
+            area_local_ha=self.area_local_ha,
+            area_utm_zone=self.area_utm_zone,
             area_delta_ha=self.area_delta_ha,
             area_delta_pct=self.area_delta_pct,
         )

@@ -86,3 +86,30 @@ def test_area_is_the_one_ibge_measures_and_the_ellipsoid_has(lat, lon):
     assert math.isclose(ours, zones._reproject(shape(square), zones.WGS84, ibge).area / 1e4, rel_tol=1e-9)
     true = abs(Geod(ellps="GRS80").geometry_area_perimeter(shape(square))[0]) / 1e4
     assert math.isclose(ours, true, rel_tol=1e-6)
+
+
+@pytest.mark.parametrize("lat,lon", [(2.8, -60.7), (-1.4, -48.01), (-15.8, -47.9), (-30.0, -53.99), (-33.6, -53.4)])
+def test_local_system_area_is_the_true_one_and_utm_is_the_official_grid(lat, lon):
+    from pyproj import CRS, Geod
+    from shapely.geometry import shape
+
+    square = zones.synthetic_square_geojson(lat, lon, 100.0)
+    true = abs(Geod(ellps="GRS80").geometry_area_perimeter(shape(square))[0]) / 1e4
+    assert math.isclose(zones.area_local_ha(square), true, rel_tol=1e-6)
+    number, half = zones.utm_zone(square).split()
+    epsg = (31960 if half == "S" else 31954) + int(number)          # SIRGAS 2000 / UTM
+    official = zones._reproject(shape(square), zones.WGS84, CRS.from_epsg(epsg)).area / 1e4
+    assert math.isclose(zones.area_utm_ha(square), official, rel_tol=1e-9)
+
+
+def test_declared_is_compared_in_utm():
+    check = zones.check_area(100.0, SQUARE)
+    assert check.computed_ha == zones.area_utm_ha(SQUARE) and check.local_ha == zones.area_local_ha(SQUARE)
+
+
+def test_local_area_takes_holes_and_several_parts():
+    from shapely.geometry import MultiPolygon, Polygon, mapping
+    holed = Polygon([(-55, -12), (-54.98, -12), (-54.98, -11.98), (-55, -11.98)],
+                    [[(-54.995, -11.995), (-54.99, -11.995), (-54.99, -11.99), (-54.995, -11.99)]])
+    both = mapping(MultiPolygon([holed, Polygon([(-54.9, -12), (-54.89, -12), (-54.89, -11.99)])]))
+    assert math.isclose(zones.area_local_ha(both), zones.area_ha(both), rel_tol=1e-5)
