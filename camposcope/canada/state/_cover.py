@@ -13,6 +13,7 @@ from typing import Any, Dict, List
 import plotly.graph_objects as go
 import reflex as rx
 
+from ...components.then_and_now import then_and_now_figure, then_and_now_height
 from ...services import cover_summary
 from ...state._proxy import plain
 from ..components import charts
@@ -38,6 +39,19 @@ class CanadaCoverMixin(rx.State, mixin=True):
 
     history_normalise: bool = False
     aci_layer_year: int = mb.ACI_YEAR_END
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "parcel", "language"], auto_deps=False)
+    def then_now_rows(self) -> List[Dict[str, Any]]:
+        """The groups at both ends of the series, for the chart and its table."""
+        return self._cover_result()["then_now"]
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "parcel", "language"], auto_deps=False)
+    def then_now_figure(self) -> go.Figure:
+        return then_and_now_figure(self._cover_result()["then_now"], getattr(self, "language", "en"))
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "parcel", "language"], auto_deps=False)
+    def then_now_height(self) -> str:
+        return f"{then_and_now_height(self._cover_result()['then_now'])}px"
 
     #: The chart and the table in about eight groups instead of the official classes
     #: (config/cover_groups.py). The map and its legend keep the official classes either way.

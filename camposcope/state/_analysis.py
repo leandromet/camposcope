@@ -19,6 +19,7 @@ import plotly.graph_objects as go
 import reflex as rx
 
 from ..components import charts
+from ..components.then_and_now import then_and_now_figure, then_and_now_height
 from ..config import ibge_vegetation as ibge_cfg
 from ..config import mapbiomas as mb
 from ..config.cover_groups import MAPBIOMAS_SCHEME
@@ -57,6 +58,19 @@ class AnalysisMixin(rx.State, mixin=True):
     #: the map while this tab is active. One selector drives both, so the
     #: table and the map never show two different years at once.
     mapbiomas_layer_year: int = mb.MAPBIOMAS_YEAR_END
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "imovel", "lang"], auto_deps=False)
+    def then_now_rows(self) -> List[Dict[str, Any]]:
+        """The groups at both ends of the series, for the chart and its table."""
+        return self._cover_result()["then_now"]
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "imovel", "lang"], auto_deps=False)
+    def then_now_figure(self) -> go.Figure:
+        return then_and_now_figure(self._cover_result()["then_now"], getattr(self, "lang", "pt"))
+
+    @rx.var(cache=True, deps=["history_rows", "zones", "active_zone", "imovel", "lang"], auto_deps=False)
+    def then_now_height(self) -> str:
+        return f"{then_and_now_height(self._cover_result()['then_now'])}px"
 
     #: The chart and the table in about eight groups instead of the official classes
     #: (config/cover_groups.py). The map and its legend keep the official classes either way.

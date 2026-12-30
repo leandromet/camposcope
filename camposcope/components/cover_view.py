@@ -1,5 +1,5 @@
-"""The top of the land-cover tab, for both pages: the sentence before the chart, and the
-property against its surroundings.
+"""The top of the land-cover tab, for both pages: the sentence before the chart, the
+property against its surroundings, and the two ends of the series.
 
 ``S`` is the page's state class; both carry the same names (``cover_sentence`` …) over their own
 result rows, and ``services/cover_summary.py`` holds the rules.
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import reflex as rx
 
-from .layout import MUTED, PROPERTY_COLOR
+from .layout import BORDER, MUTED, PROPERTY_COLOR
 
 
 def sentence(S) -> rx.Component:
@@ -45,4 +45,54 @@ def detail_switch(S) -> rx.Component:
         rx.segmented_control.item(S.tr["cover_full"], value="full"),
         value=rx.cond(S.cover_simple, "simple", "full"),
         on_change=S.set_cover_detail, size="1", aria_label=S.tr["cover_detail"],
+    )
+
+
+def then_and_now(S, chart_box, wrap_id: str, filename: str) -> rx.Component:
+    """The two ends of the series, and the same numbers as a table for whoever cannot see the chart
+    or wants to copy them."""
+    rows = S.then_now_rows
+    first = rows[0]
+
+    def cell(value, tag=rx.el.td, **props) -> rx.Component:
+        return tag(value, **{"padding": "3px 8px 3px 0", "text_align": "right", "font_weight": "400",
+                             "white_space": "nowrap", **props})
+
+    def heading(value, **props) -> rx.Component:
+        return cell(value, rx.el.th, scope="col", color=MUTED, **props)
+
+    label = {"text_align": "left", "white_space": "normal"}
+    return rx.cond(
+        rows,
+        rx.vstack(
+            rx.text(S.tr["then_now_title"], size="2", weight="bold"),
+            chart_box(S.then_now_figure, wrap_id, filename, S.then_now_height, max_width="560px"),
+            rx.el.details(
+                rx.el.summary(S.tr["see_numbers"], cursor="pointer", padding="4px 0",
+                              font_size="var(--font-size-2)", color="var(--accent-11)"),
+                rx.box(
+                    rx.el.table(
+                        rx.el.caption(S.tr["then_now_caption"], text_align="left", color=MUTED,
+                                      padding_bottom="4px"),
+                        rx.el.thead(rx.el.tr(
+                            heading(S.tr["cobertura_classe"], **label),
+                            heading(first["year_a"].to_string()), heading("ha"),
+                            heading(first["year_b"].to_string()), heading("ha"),
+                            heading(S.tr["then_now_change"], white_space="normal"),
+                        )),
+                        rx.el.tbody(rx.foreach(rows, lambda r: rx.el.tr(
+                            cell(r["label"], rx.el.th, scope="row", **label),
+                            cell(r["text_a"]), cell(r["ha_a"]), cell(r["text_b"]), cell(r["ha_b"]),
+                            cell(r["change"]),
+                            border_top=BORDER,
+                        ))),
+                        font_size="var(--font-size-1)", width="100%", max_width="640px",
+                        style={"borderCollapse": "collapse"},
+                    ),
+                    overflow_x="auto", width="100%",
+                ),
+                width="100%",
+            ),
+            spacing="1", width="100%",
+        ),
     )

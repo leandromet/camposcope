@@ -103,3 +103,31 @@ def test_the_difference_is_the_same_whichever_zone_is_shown():
 def test_no_difference_without_a_ring_or_a_year_seen_in_both():
     assert _result(STEADY)["difference"] == {}
     assert _result(STEADY + _rows("r1", y2025={CLOUD: 100}))["difference"] == {}
+
+
+# --- then and now -----------------------------------------------------------
+def test_then_and_now_has_both_ends_of_every_group():
+    rows = _result(STEADY + _rows("imovel", y2025={33: 0.4}), lang="en")["then_now"]
+    assert [r["label"] for r in rows] == ["Forest", "Pasture", "Water"]
+    forest, _, water = rows
+    assert (forest["year_a"], forest["year_b"]) == (1985, 2025)
+    assert forest["text_a"] == "61.0%" and forest["ha_a"] == "61.0 ha" and forest["change"] == "−6.2"
+    assert not water["in_chart"] and water["change"] == "+0.4"          # in the table only
+    for end in "ab":
+        assert sum(r[f"pct_{end}"] for r in rows) == pytest.approx(100)
+
+
+def test_then_and_now_needs_two_years():
+    assert _result(_rows("imovel", y2025={FOREST: 1}))["then_now"] == []
+
+
+def test_the_chart_draws_two_dots_on_one_scale():
+    from camposcope.components.then_and_now import then_and_now_figure, then_and_now_height
+
+    rows = _result(STEADY)["then_now"]
+    fig = then_and_now_figure(rows)
+    dots = [t for t in fig.data if t.mode == "markers+text"]
+    assert [t.x[0] for t in dots] == pytest.approx([61, 55, 39, 45])
+    assert {t.marker.color for t in dots[::2]} == {"#ffffff"}           # the start is hollow
+    assert fig.layout.xaxis.range == (-16, 116) and fig.layout.height == then_and_now_height(rows)
+    assert then_and_now_figure([]).data == ()

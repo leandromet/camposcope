@@ -130,6 +130,7 @@ def cobertura_tab() -> rx.Component:
                 rx.vstack(
                     cover_view.sentence(S),
                     cover_view.difference(S),
+                    cover_view.then_and_now(S, chart_box, "ca-plot-then-now", "camposcope_ca_then_and_now"),
                     split_panel(_cobertura_chart(), _cobertura_table()),
                     spacing="3", width="100%",
                 ),

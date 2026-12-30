@@ -139,6 +139,7 @@ def cobertura_tab() -> rx.Component:
                 rx.vstack(
                     cover_view.sentence(AppState),
                     cover_view.difference(AppState),
+                    cover_view.then_and_now(AppState, chart_box, "cs-plot-then-now", "camposcope_antes_e_agora"),
                     split_panel(_cobertura_chart(), _cobertura_table()),
                     spacing="3", width="100%",
                 ),
