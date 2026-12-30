@@ -211,3 +211,5 @@ The target is WCAG 2.2 level AA. The rules are in `components/accessible.py`; `t
   ask again. A click tries the CAR once (4 s to connect, 12 s to answer); after a failure, clicks open the
   square at once for a minute. Searching by code still gives the error, since a code has no place to show.
 - **Results panel:** it has its own background, so the map no longer shows at the end of the scroll.
+- **`/recuperar`:** a second page over the same property, from the header (doc/15). On a phone the header's
+  buttons sit closer, so that all eight fit in 390 px.

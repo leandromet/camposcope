@@ -5,7 +5,7 @@ from pathlib import Path
 
 ASSETS = Path(__file__).resolve().parent.parent / "assets"
 SITE = "https://camposcope.umaterra.com.br"
-ROUTES = ['/', '/canada', '/demonstracao', '/walkthrough', '/walkthrough/brazil']
+ROUTES = ['/', '/canada', '/demonstracao', '/recuperar', '/walkthrough', '/walkthrough/brazil']
 
 
 def test_sitemap_lists_the_canonical_url_of_every_route():

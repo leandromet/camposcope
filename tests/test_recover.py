@@ -1,0 +1,130 @@
+"""services/recover.py: the usual percentage, the squares and the suggested order."""
+
+import base64
+import re
+
+import numpy as np
+import pytest
+from pyproj import Transformer
+from shapely.geometry import box
+from shapely.ops import transform
+
+from camposcope.services import recover as R
+from camposcope.translations import en, pt
+
+
+@pytest.mark.parametrize("uf, lat, lon, expected", [
+    ("MT", -15, -56, True), ("PA", -3, -48, True), ("TO", -10, -48, True), ("TO", -13.2, -48, False),
+    ("GO", -12.8, -47, True), ("GO", -16, -49, False), ("MA", -7, -46, True), ("MA", -4, -43, False),
+    ("SP", -22, -48, False), ("", -10, -50, False)])
+def test_legal_amazon_follows_the_law(uf, lat, lon, expected):
+    assert R.in_legal_amazon(uf, lat, lon) is expected
+
+
+@pytest.mark.parametrize("legend, contact, kind", [
+    ("Floresta Ombrófila Densa", "", "forest"), ("Savana", "", "cerrado"), ("Savana-Estépica", "", "other"),
+    ("Estepe", "", "grassland"), ("Contato (Ecótono e Encrave)", "Contato Savana/Floresta Estacional", "mixed"),
+    ("Contato (Ecótono e Encrave)", "Contato Floresta Ombrófila/Floresta Estacional", "forest"),
+    ("Contato (Ecótono e Encrave)", "Contato Floresta Ombrófila/Formações Pioneiras", "mixed")])
+def test_vegetation_kind(legend, contact, kind):
+    assert R.vegetation_kind(legend, contact) == kind
+
+
+def test_usual_percentage():
+    assert R.usual_reserve(False, {"forest": 9})["pct"] == 20
+    forest = R.usual_reserve(True, {"forest": 100}, "Amazônia")
+    assert (forest["pct"], forest["unusual"], forest["sure"]) == (80, [50], True)
+    assert R.usual_reserve(True, {"cerrado": 100}, "Cerrado")["unusual"] == []
+    assert R.usual_reserve(True, {"forest": 50, "cerrado": 50}, "Amazônia")["pct"] == 57.5
+    mixed = R.usual_reserve(True, {"mixed": 100}, "Cerrado")
+    assert (mixed["pct"], mixed["unusual"], mixed["sure"]) == (35, [80], False)
+    assert R.usual_reserve(True, {}, "Amazônia")["pct"] == 80
+
+
+def grid(native, mine=None, river=None):
+    native = np.asarray(native, float)
+    rows, cols = native.shape
+    x0, y1 = 500_000.0, 8_600_000.0
+    none = np.zeros_like(native)
+    return R.Grid(x0=x0, y1=y1, crs=R.sirgas_utm(-57, -12.6), geom=box(x0, y1 - rows * 100, x0 + cols * 100, y1),
+                  inside=np.ones_like(native) if mine is None else np.asarray(mine, float), native=native,
+                  native_2008=native, steep=none, sloping=none,
+                  strip=none if river is None else np.asarray(river, float))
+
+
+def two_patches(gap):
+    native = np.zeros((9, 4 + gap))
+    native[3:6, :2] = native[3:6, -2:] = 1
+    return native
+
+
+def test_the_link_is_the_shortest_way_between_two_patches():
+    g = grid(two_patches(5))
+    found = R.links(g.native >= 0.5, g.mine, g.river)
+    assert found.sum() == 5 and set(np.where(found)[1]) == {2, 3, 4, 5, 6}
+
+
+def test_no_link_across_the_neighbour_or_beyond_the_longest_gap():
+    g = grid(two_patches(5))
+    mine = np.ones_like(g.native)
+    mine[:, 4] = 0
+    assert not R.links(g.native >= 0.5, mine.astype(bool), g.river).any()
+    far = grid(two_patches(R.MAX_LINK + 2))
+    assert not R.links(far.native >= 0.5, far.mine, far.river).any()
+
+
+def test_hectares_are_by_area_and_the_plan_never_uses_more_than_there_is():
+    river = np.zeros((9, 9))
+    river[8] = 0.3
+    g = grid(two_patches(5), river=river)
+    kinds = R.classify(g)
+    s = R.summary(g, kinds, 81.0)
+    assert s["native_ha"] == 12 and sum(r["squares"] for r in s["rows"]) == 81
+    assert sum(r["ha"] for r in s["rows"]) == pytest.approx(81)
+    assert s["strip_ha"] == s["strip_open_ha"] == pytest.approx(2.7)
+    below = R.against(81.0, 12.0, 80)
+    assert not below["above"] and below["gap_ha"] == pytest.approx(-52.8)
+    steps = R.plan(s["rows"], below["gap_ha"])
+    assert [x["from"] for x in steps] == [1, 3, 5, 7, 9]
+    assert sum(x["ha"] for x in steps) == pytest.approx(26.4, abs=0.3)          # ten years: half
+    assert steps[0]["parts"][0]["kind"] == R.RIVER
+    for kind in (R.RIVER, R.LINK, R.EDGE):
+        used = sum(p["ha"] for x in steps for p in x["parts"] if p["kind"] == kind)
+        assert used <= next(r["ha"] for r in s["rows"] if r["kind"] == kind) + 0.3
+    assert {p["kind"] for x in R.plan(s["rows"], 5.0) for p in x["parts"]} <= {R.RIVER, R.LINK}
+
+
+def test_share_inside_measures_the_area():
+    geom = box(500_050, 8_599_750, 500_250, 8_599_950)
+    share = R.share_inside(geom, 500_000, 8_600_000, 5, 5)
+    assert share.sum() == pytest.approx(4.0) and share[0, 0] == pytest.approx(0.25)
+
+
+def test_the_frame_surrounds_the_property_and_has_a_limit():
+    x0, y1, cols, rows = R.frame(box(500_030, 8_599_000, 501_000, 8_600_000))
+    assert x0 <= 498_030 and y1 >= 8_602_000 and x0 + cols * 100 >= 503_000 and y1 - rows * 100 <= 8_597_000
+    with pytest.raises(R.TooLarge):
+        R.frame(box(0, 0, 90_000, 90_000))
+
+
+def test_the_picture_covers_the_property():
+    g = grid(two_patches(5))
+    out = R.picture(g, R.classify(g))
+    assert base64.b64decode(out["url"].split(",")[1]).startswith(b"\x89PNG")
+    (south, west), (north, east) = out["bounds"]
+    back = Transformer.from_crs(g.crs, 4326, always_xy=True).transform
+    assert box(west, south, east, north).contains(transform(back, g.geom))
+
+
+def test_the_page_never_gives_a_verdict():
+    for table in (vars(pt), vars(en)):
+        texts = [v for k, v in _texts(table).items() if k.startswith("rec_")]
+        assert len(texts) > 50
+        for text in texts:
+            assert not re.search(r"irregular|regulariz|consolidad|passivo|déficit|deficit|ilegal|illegal|vender|\bsell\b", text, re.I)
+
+
+def _texts(table):
+    if "rec_title" in table:
+        return table
+    return next(v for v in table.values() if isinstance(v, dict) and "rec_title" in v)

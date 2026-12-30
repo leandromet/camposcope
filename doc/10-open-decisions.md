@@ -147,6 +147,10 @@ posture and a different audience. See [01](01-premises.md) §5.
 
 ---
 
+**30/12/2026, `/recuperar` (doc/15):** the page compares the native vegetation with the percentage usual in
+the place, in hectares, and always shows that it is our estimate. It is not a verdict: it never says that a
+property complies, owes or may sell anything. `tests/test_recover.py` checks the words.
+
 ## Open questions
 
 **O1 — Minimum year gap for a Sankey pair.** Five years is proposed

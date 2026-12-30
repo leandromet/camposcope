@@ -768,7 +768,10 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
         .filter((f) => (f.properties || {}).role === "ring")
         .map((f) => (f.properties || {}).zone_key);
 
-      const group = L.geoJSON(overlays, {
+      // A picture (services/recover.py: the 1 ha squares) goes under the lines.
+      const pictures = overlays.features.filter((f) => (f.properties || {}).role === "picture");
+      const lines = { ...overlays, features: overlays.features.filter((f) => !pictures.includes(f)) };
+      const group = L.geoJSON(lines, {
         pane: "nmOverlays",
         // Buffer outlines must never swallow map clicks - the user has to be
         // able to click a new study point straight through them.
@@ -877,8 +880,14 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
           });
         },
       });
-      group.addTo(map);
-      overlayRef.current = group;
+      const all = L.layerGroup([
+        ...pictures.map((f) => L.imageOverlay(f.properties.url, f.properties.bounds, {
+          pane: "nmOverlays", opacity: 0.8, interactive: false, className: "cs-squares", alt: "",
+        })),
+        group,
+      ]);
+      all.addTo(map);
+      overlayRef.current = all;
     })();
 
     return () => { cancelled = true; };

@@ -18,6 +18,7 @@ from .components.fold import CSS as FOLD_CSS, SCRIPT as FOLD_SCRIPT
 from .config.settings import GA_MEASUREMENT_ID
 from .pages.demonstracao import demonstracao, walkthrough, walkthrough_brasil
 from .pages.index import index
+from .pages.recuperar import recuperar
 from .state import AppState
 
 logging.basicConfig(
@@ -142,6 +143,18 @@ app.add_page(
         "registrado no CAR, a partir do SICAR, MapBiomas e Earth Engine."
     ),
     on_load=AppState.on_load,
+)
+
+app.add_page(
+    recuperar,
+    route="/recuperar",
+    meta=_canonical("/recuperar"),
+    title="Camposcope — Recuperar a vegetação nativa",
+    description=(
+        "Um imóvel rural em quadros de 1 hectare: a vegetação nativa que existe, as beiras de rio e "
+        "por onde começar a recuperar. Estimativa por satélite, sem valor legal."
+    ),
+    on_load=[AppState.on_load, AppState.run_recover],
 )
 
 # The scrolling walkthrough of one real property (doc in pages/demonstracao.py).

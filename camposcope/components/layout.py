@@ -156,7 +156,16 @@ def section(title: str, *children, info=None, **props) -> rx.Component:
     )
 
 
-def header() -> rx.Component:
+def _page_link(href, icon: str, label) -> rx.Component:
+    return rx.button(
+        rx.link(rx.icon(icon, size=15, aria_hidden="true"),
+                rx.text(label, display=["none", "none", "block", "block"]),
+                href=href, aria_label=label, title=label, underline="none",
+                display="flex", align_items="center", gap="6px"),
+        as_child=True, size="1", variant="soft", color_scheme=ACCENT)
+
+
+def header(recover: bool = False) -> rx.Component:
     from ..state import AppState
     from .citation import cite_dialog
     from .exports import export_dialog
@@ -185,6 +194,9 @@ def header() -> rx.Component:
         rx.spacer(),
         suite_links("camposcope", region="brazil", language=AppState.lang,
                     accent=ACCENT),
+        # Two pages of the same property: from either one, the way to the other.
+        _page_link(AppState.analysis_href, "chart-column", AppState.tr["go_to_analysis"]) if recover
+        else _page_link(AppState.recover_href, "sprout", AppState.tr["go_to_recover"]),
         rx.button(
             rx.link(
                 # On a phone the two letters stand for the name; aria-label keeps it whole.
@@ -207,7 +219,9 @@ def header() -> rx.Component:
             size="1",
         ),
         width="100%",
-        padding_x="4",
+        # Eight buttons on a phone: the space between them is what gives way.
+        spacing=rx.breakpoints(initial="1", md="3"),
+        padding_x=["2", "2", "4", "4"],
         padding_y="2",
         border_bottom=BORDER,
         align="center",

@@ -36,6 +36,7 @@ logger = logging.getLogger(__name__)
 #: Cobertura's own fields are left to run_history, which _adopt always chains.
 PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "car_offline": False, "car_offline_closed": False,
+    "recover_problem": "", "recover_data": {}, "recover_picture": {}, "recover_pct": 0.0,
     "hansen_error": "", "hansen_loss_rows": [], "hansen_gain_ha": 0.0,
     "hansen_has_run": False, "hansen_provenance": {},
     "biomass_error": "", "biomass_rows": [], "biomass_provenance": {},
@@ -179,6 +180,7 @@ class ImovelMixin(rx.State, mixin=True):
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
                self.__class__.write_address, self.__class__.load_overlaps,
+               self.__class__.run_recover,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.event(background=True)
@@ -234,6 +236,7 @@ class ImovelMixin(rx.State, mixin=True):
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
                self.__class__.write_address, self.__class__.load_overlaps,
+               self.__class__.run_recover,
                rx.call_script(
                    "window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
@@ -282,6 +285,7 @@ class ImovelMixin(rx.State, mixin=True):
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
                self.__class__.write_address, self.__class__.load_overlaps,
+               self.__class__.run_recover,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.var

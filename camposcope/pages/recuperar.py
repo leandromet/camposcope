@@ -1,0 +1,175 @@
+"""``/recuperar`` — where native vegetation could come back, in squares of 1 ha.
+
+The same state as the main page, so the property chosen there is already open here
+(doc/15-recuperar-pra-cra.md). The notice at the top is permanent, like the CAR one (C4, D9).
+"""
+
+from __future__ import annotations
+
+import reflex as rx
+
+from ..components.accessible import MAIN_ID, MAP_LABEL, announce, by_lang, page_language, skip_link
+from ..components.layout import ACCENT, BORDER, header
+from ..components.map.leaflet_map import leaflet_map
+from ..components.place_link import place_script
+from ..components.search import candidate_chooser, search_panel
+from ..state import AppState as S
+
+CSS = """
+.rec-main { display: flex; width: 100%; flex: 1; min-height: 0; }
+.rec-map { flex: 1; position: relative; min-width: 0; }
+.rec-panel { width: 470px; overflow-y: auto; padding: 14px 18px 60px; border-left: 1px solid var(--gray-5);
+  background: var(--color-panel-solid); font-size: 15px; line-height: 1.5; }
+.rec-panel h1 { font-size: 21px; font-weight: 700; line-height: 1.25; }
+.rec-panel h2 { font-size: 16px; font-weight: 700; margin: 22px 0 6px; }
+.rec-panel p { margin: 0 0 8px; }
+.rec-soft { color: var(--gray-11); font-size: 14px; }
+.rec-panel table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.rec-panel th, .rec-panel td { text-align: left; vertical-align: top; padding: 6px 10px 6px 0;
+  border-bottom: 1px solid var(--gray-5); }
+.rec-panel .rec-n { text-align: right; white-space: nowrap; padding-right: 0; }
+.rec-panel .rec-mid { padding-right: 10px; }
+.rec-panel summary { cursor: pointer; padding: 6px 0; color: var(--accent-11); font-weight: 600; font-size: 14px; }
+.rec-panel li { margin: 0 0 6px 18px; list-style: disc; font-size: 14px; }
+@media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
+  .rec-main { flex-direction: column; overflow-y: auto; display: block; }
+  .rec-map { height: 46vh; }
+  .rec-panel { width: 100%; border-left: 0; overflow: visible; } }
+"""
+
+V = S.recover_view
+
+
+def _p(value, soft: bool = False) -> rx.Component:
+    return rx.el.p(value, class_name="rec-soft" if soft else "")
+
+
+def _bar() -> rx.Component:
+    """The native share, with a mark at the percentage it is compared with."""
+    return rx.box(
+        rx.box(width=V["native_width"], height="100%", background="#1b7837", border_radius="4px 0 0 4px"),
+        rx.box(position="absolute", left=V["mark_left"], top="-5px", bottom="-5px", width="3px", background="var(--gray-12)"),
+        rx.text(V["mark"], size="1", weight="bold", position="absolute", left=V["mark_left"], top="24px",
+                transform="translateX(-50%)", white_space="nowrap"),
+        position="relative", height="18px", background="#efe9dc", border=BORDER, border_radius="4px",
+        margin="10px 0 30px", aria_hidden="true",
+    )
+
+
+def _option(o) -> rx.Component:
+    return rx.button(o["label"], on_click=S.set_recover_pct(o["pct"].to(float)), size="2",
+                     variant=rx.cond(o["on"], "solid", "soft"), color_scheme=ACCENT, aria_pressed=rx.cond(o["on"], "true", "false"))
+
+
+def _reserve() -> rx.Component:
+    t = S.tr
+    return rx.fragment(
+        rx.el.h2(t["rec_h_reserve"]),
+        _p(V["usual"]),
+        _p(V["why"], soft=True),
+        _bar(),
+        rx.el.p(rx.el.strong(V["compare"]), role="status"),
+        rx.cond(V["has_options"], rx.el.details(
+            rx.el.summary(t["rec_other_cases"]),
+            _p(t["rec_other_note"], soft=True),
+            rx.hstack(rx.foreach(V["options"].to(list[dict[str, rx.Var]]), _option), spacing="2", wrap="wrap"),
+        )),
+        rx.el.details(
+            rx.el.summary(t["rec_ask"]),
+            rx.el.ul(*[rx.el.li(t[f"rec_ask_{i}"]) for i in (1, 2, 3, 4)], rx.el.li(V["native_2008"])),
+        ),
+        rx.cond(V["modules"], _p(rx.fragment(t["rec_modules"], " ", V["native_2008"]))),
+    )
+
+
+def _kind(r) -> rx.Component:
+    return rx.el.tr(
+        rx.el.td(rx.hstack(rx.box(width="16px", height="16px", background=r["color"], border="1px solid var(--gray-8)",
+                                  border_radius="3px", flex_shrink="0", margin_top="3px"),
+                           rx.el.span(r["name"]), spacing="2", align="start")),
+        rx.el.td(r["squares"], class_name="rec-n rec-mid"), rx.el.td(r["ha"], class_name="rec-n"))
+
+
+def _step(s) -> rx.Component:
+    return rx.el.tr(rx.el.td(s["years"], white_space="nowrap"), rx.el.td(s["what"]), rx.el.td(s["ha"], class_name="rec-n"))
+
+
+def _head(*names, right: int) -> rx.Component:
+    return rx.el.thead(rx.el.tr(*[rx.el.th(n, scope="col", class_name=("rec-n" if i >= right else "")
+                                           + (" rec-mid" if i < len(names) - 1 else ""))
+                                  for i, n in enumerate(names)]))
+
+
+def _results() -> rx.Component:
+    t = S.tr
+    real = S.imovel["kind"] != "square"
+    return rx.fragment(
+        rx.el.h2(t["rec_h_native"]),
+        _p(V["native"]),
+        rx.cond(V["small"], _p(t["rec_small"], soft=True)),
+        rx.cond(real, _reserve(), _p(t["rec_square"])),
+        rx.el.h2(t["rec_h_order"]),
+        _p(t["rec_order_note"], soft=True),
+        rx.el.table(_head(t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"], right=1),
+                    rx.el.tbody(rx.foreach(V["kinds"].to(list[dict[str, str]]), _kind))),
+        rx.el.h2(t["rec_h_protect"]),
+        _p(V["strip"]), _p(V["steep"]), _p(t["rec_protect_note"], soft=True),
+        rx.cond(real & (V["steps"].to(list[dict[str, str]]).length() > 0), rx.fragment(
+            rx.el.h2(t["rec_h_steps"]),
+            _p(V["steps_note"], soft=True),
+            rx.el.table(_head(t["rec_col_years"], t["rec_col_what"], t["rec_col_ha"], right=2),
+                        rx.el.tbody(rx.foreach(V["steps"].to(list[dict[str, str]]), _step))),
+        )),
+        rx.cond(real, rx.fragment(
+            rx.el.h2(t["rec_h_cra"]),
+            rx.cond(V["above"].to(bool), rx.fragment(_p(t["rec_cra_above"]), _p(V["compare"])), _p(t["rec_cra_below"])),
+            rx.el.ul(*[rx.el.li(t[f"rec_cra_{i}"]) for i in (1, 2, 3)]),
+        )),
+        rx.el.h2(t["rec_h_sources"]),
+        _p(t["rec_sources"], soft=True),
+        rx.el.p(rx.link(t["rec_law"], is_external=True,
+                        href="https://www2.camara.leg.br/legin/fed/lei/2012/lei-12651-25-maio-2012-613076-normaatualizada-pl.html")),
+    )
+
+
+def _panel() -> rx.Component:
+    t = S.tr
+    return rx.el.section(
+        rx.el.h1(t["rec_title"]),
+        rx.cond(S.has_imovel, rx.el.p(rx.cond(S.imovel["municipio"], f"{S.imovel['municipio']} / {S.imovel['uf']}", t["square_title"]))),
+        rx.box(rx.text(t["rec_notice"], size="2"), padding="8px 10px", margin="6px 0 10px", border=BORDER,
+               border_left="4px solid var(--amber-9)", border_radius="var(--radius-2)"),
+        rx.cond(S.has_imovel, rx.link(t["rec_back"], href=S.analysis_href), _p(t["rec_choose"])),
+        rx.box(candidate_chooser(), display=["block", "block", "none", "none"]),
+        rx.cond(S.has_imovel, rx.fragment(), search_panel()),
+        announce(
+            rx.cond(S.recover_busy, rx.hstack(rx.spinner(), rx.text(t["rec_busy"]), align="center", margin_top="14px")),
+            rx.cond(S.recover_problem == "large", _p(t["rec_large"])),
+            rx.cond(S.recover_problem == "failed", rx.vstack(
+                _p(t["rec_failed"]), rx.button(t["rec_retry"], on_click=S.retry_recover, variant="soft", color_scheme=ACCENT))),
+        ),
+        rx.cond(V.contains("native"), _results()),
+        class_name="rec-panel", aria_label=t["rec_title"], tab_index=0,
+    )
+
+
+def recuperar() -> rx.Component:
+    return rx.vstack(
+        rx.el.style(CSS),
+        skip_link(S.lang), page_language(S.lang), place_script(),
+        header(recover=True),
+        rx.box(
+            rx.box(
+                leaflet_map(
+                    id="camposcope-recover-map", center=S.recover_center, zoom=S.recover_zoom,
+                    custom_attrs={"role": "region", "aria-label": by_lang(MAP_LABEL, S.lang)},
+                    layers=S.recover_layers, overlays=S.recover_overlays, fit_bounds=S.recover_fit,
+                    on_map_click=S.select_at_point, width="100%", height="100%"),
+                candidate_chooser(on_map=True),
+                class_name="rec-map",
+            ),
+            _panel(),
+            class_name="rec-main", role="main", id=MAIN_ID, tab_index=-1,
+        ),
+        width="100vw", height="100vh", spacing="0", overflow="hidden",
+    )

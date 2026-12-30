@@ -25,6 +25,7 @@ from ._imovel import ImovelMixin
 from ._landscape import LandscapeMixin
 from ._layers import LayersMixin
 from ._link import LinkMixin
+from ._recover import RecoverMixin
 from ._scenes import SceneMixin
 from ._search import SearchMixin
 from ._share_image import BrazilShareImageMixin, ShareImageMixin
@@ -37,7 +38,7 @@ class AppState(SearchMixin, ImovelMixin, ZonesMixin, LayersMixin, AnalysisMixin,
                ForestChangeMixin, BiomassMixin, FireMixin, SpotCoverageMixin,
                ValidacaoMixin, TransitionsMixin, LandscapeMixin, GbifMixin,
                ExportMixin, LinkMixin, SceneMixin, HeatMixin,
-               HeatViewMixin, ChecklistMixin, ShareImageMixin, BrazilShareImageMixin, UIMixin, rx.State):
+               HeatViewMixin, ChecklistMixin, RecoverMixin, ShareImageMixin, BrazilShareImageMixin, UIMixin, rx.State):
     """Root application state."""
 
     @rx.event

@@ -102,3 +102,30 @@ Grosso could be first, with the files already here. The date of the file goes be
 
 Before step 1 is published: test at least five properties, in different biomes and sizes, one of them in a
 broken-up landscape and one steep.
+
+## Feito em 30/12/2026: a primeira etapa
+
+Página `/recuperar`, com ligação no alto da página principal e volta.
+Código: `services/recover.py` (contas), `state/_recover.py` (frases), `pages/recuperar.py` (página). Testes: `tests/test_recover.py`.
+
+**Decisão sobre o percentual (Leandro, 30/12/2026):** a página sugere o percentual usual do lugar.
+Os outros ficam dentro de "Comparar com outro percentual".
+
+| Lugar | Usual | Outros casos |
+|---|---|---|
+| Amazônia Legal, floresta | 80 % | 50 % |
+| Amazônia Legal, cerrado | 35 % | |
+| Amazônia Legal, campos | 20 % | |
+| Amazônia Legal, transição | o do bioma: Cerrado 35 %, outro 80 % | 80 % ou 35 % |
+| Fora da Amazônia Legal | 20 % | |
+
+- Amazônia Legal: pelos estados e coordenadas do art. 3º, I. Vegetação original: mapa do IBGE. Com mais de um tipo, a média pesa a área de cada um (art. 12, § 2º).
+- A página compara hectares e não dá veredito (D9). O aviso de estimativa fica sempre visível.
+- O quadrado de 500 ha mostra os quadros, sem comparar com a reserva legal.
+- O cálculo começa no servidor, quando a página abre e quando um imóvel é escolhido. `on_mount` com `key` não serve: o Reflex não o dispara de novo.
+- Os quadros vão para o mapa como imagem (até 18 kB). Em polígonos eram 670 kB num imóvel de 5.800 ha.
+
+**O que ainda falta saber:** os rios são da BC250 (1:250.000), sem nascentes nem rios pequenos, e a faixa é sempre de 30 m.
+O relevo do Copernicus inclui a copa das árvores.
+
+**Próximas etapas:** nascentes e rios mais detalhados, espécies de plantas e animais, PDF, partes declaradas do CAR.

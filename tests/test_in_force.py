@@ -71,7 +71,7 @@ def _click(monkeypatch, found):
         candidates: list = []
         opened = None
         car_offline = False
-        run_history = mint_analysis_layer = write_address = load_overlaps = None
+        run_history = mint_analysis_layer = write_address = load_overlaps = run_recover = None
         _summary = staticmethod(ImovelMixin._summary)
 
         async def __aenter__(self): return self

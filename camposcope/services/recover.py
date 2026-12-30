@@ -1,0 +1,495 @@
+"""The "Recuperar" page: the property in squares of 1 ha (doc/15-recuperar-pra-cra.md).
+
+Each square holds the share of native vegetation MapBiomas sees, the slope and whether a river
+strip crosses it. From that come the hectares above or below the usual legal-reserve percentage
+of the place, and a suggested order of recovery.
+
+Scenarios, never a verdict (decision D9): nothing here says what the law requires of a property.
+One Earth Engine call brings the squares; everything after it is plain numpy and shapely.
+"""
+
+from __future__ import annotations
+
+import base64
+import heapq
+import io
+import logging
+import time
+from dataclasses import dataclass
+from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+
+import numpy as np
+import requests
+import shapely
+from pyproj import CRS, Transformer
+from shapely.geometry import shape
+from shapely.ops import transform, unary_union
+
+from ..config import datasets as ds
+from ..config import ibge_vegetation as iv
+from ..config import mapbiomas as mb
+from .ee_client import get_ee
+from .zones import WGS84, area_ha
+
+logger = logging.getLogger(__name__)
+
+CELL_M = 100
+#: Squares around the property that are also read, to see what it can connect to.
+AROUND_M = 2000
+#: Earth Engine reads 4 x 4 points per square.
+FINE = 4
+#: Above this the answer no longer fits one request.
+MAX_SQUARES = 300_000
+YEAR = mb.MAPBIOMAS_YEAR_END
+YEAR_LAW = 2008
+
+#: MapBiomas classes that are native vegetation, standing or grown back. Water, rock and dunes are
+#: natural but are not vegetation, and planted forest is not native.
+NATIVE = (1, 3, 4, 5, 6, 10, 11, 12, 13, 32, 49, 50)
+
+#: A river's protected strip is at least this wide on each side (Law 12.651/2012, art. 4, I, a).
+STRIP_M = 30
+#: A patch smaller than this many squares is not worth joining to.
+MIN_PATCH = 5
+#: The longest gap between two patches that is still suggested as a connection, in squares.
+MAX_LINK = 10
+
+RIVERS_URL = "https://geoservicos.ibge.gov.br/geoserver/wfs"
+RIVERS_LAYER = "CCAR:BC250_2019_Trecho_Drenagem_L"
+
+NATIVE_SQ, RIVER, LINK, EDGE, USE = "native", "river", "link", "edge", "use"
+KINDS = (NATIVE_SQ, RIVER, LINK, EDGE, USE)
+COLORS = {NATIVE_SQ: "#1b7837", RIVER: "#2c70d9", LINK: "#e0731d", EDGE: "#f3c969", USE: "#efe9dc"}
+
+
+class TooLarge(ValueError):
+    """More squares than one request can bring."""
+
+
+# --------------------------------------------------------------------------- #
+# The usual percentage of the place
+# --------------------------------------------------------------------------- #
+def in_legal_amazon(uf: str, lat: float, lon: float) -> bool:
+    """Law 12.651/2012, art. 3, I, which gives the limit in states and coordinates."""
+    uf = (uf or "").upper()
+    if uf in ("AC", "PA", "AM", "RR", "RO", "AP", "MT"):
+        return True
+    if uf in ("TO", "GO"):
+        return lat > -13.0
+    return uf == "MA" and lon < -44.0
+
+
+def vegetation_kind(legend: str, contact: str = "") -> str:
+    """IBGE's vegetation name -> forest, cerrado, grassland, mixed or other, for art. 12."""
+    text = (contact or legend or "").lower()
+    if text.startswith("contato"):
+        sides = text.removeprefix("contato ").split("/")
+        return "forest" if all(side.startswith("floresta") for side in sides) else "mixed"
+    if text.startswith("floresta"):
+        return "forest"
+    if text.startswith("savana") and "estépica" not in text:
+        return "cerrado"
+    return "grassland" if text.startswith("estepe") else "other"
+
+
+#: Art. 12, I. Mixed and other vegetation follows the biome (``usual_reserve``).
+_AMAZON_PCT = {"forest": 80, "cerrado": 35, "grassland": 20}
+
+
+def usual_reserve(amazon: bool, shares: Mapping[str, float], biome: str = "") -> Dict[str, Any]:
+    """The usual percentage: 20 outside the Legal Amazon; inside, by the vegetation of each part
+    (art. 12, I and § 2). Where the vegetation is a transition the biome decides: cerrado 35, else 80.
+    ``unusual`` are the other percentages that can apply in some cases."""
+    if not amazon:
+        return {"pct": 20.0, "unusual": [], "sure": True, "amazon": False}
+    total = sum(shares.values()) or 1.0
+    shares = {k: v / total for k, v in shares.items() if v / total >= 0.01} or {"other": 1.0}
+    size = sum(shares.values())
+    by_biome = 35 if biome == "Cerrado" else 80
+    used = {k: _AMAZON_PCT.get(k, by_biome) for k in shares}
+    pct = sum(used[k] * v for k, v in shares.items()) / size
+    unusual = []
+    if 80 in used.values():
+        unusual.append(50)                     # §§ 4 and 5: some municipalities and states
+    if set(shares) & {"mixed", "other"}:
+        unusual.append(80 if by_biome == 35 else 35)
+    return {"pct": round(pct, 1), "unusual": unusual, "amazon": True,
+            "sure": not set(shares) & {"mixed", "other"}}
+
+
+# --------------------------------------------------------------------------- #
+# The squares
+# --------------------------------------------------------------------------- #
+@dataclass
+class Grid:
+    """Squares of 1 ha on the SIRGAS 2000 UTM zone of the property; arrays are [row, column]."""
+
+    x0: float
+    y1: float
+    crs: CRS
+    geom: Any                       # the property, in ``crs``
+    inside: np.ndarray              # share of the square inside the property
+    native: np.ndarray              # share of native vegetation, YEAR
+    native_2008: np.ndarray
+    steep: np.ndarray               # share steeper than 45 degrees
+    sloping: np.ndarray             # share between 25 and 45 degrees
+    strip: np.ndarray               # share covered by the strip of a mapped river, in the property
+
+    @property
+    def river(self) -> np.ndarray:
+        """The strip crosses the square, and not only by a corner."""
+        return self.strip >= 0.05
+
+    @property
+    def mine(self) -> np.ndarray:
+        """The squares that count as the property's: half or more inside."""
+        return self.inside >= 0.5
+
+
+def sirgas_utm(lon: float, lat: float) -> CRS:
+    zone = int((lon + 180) // 6) + 1
+    return CRS.from_proj4(f"+proj=utm +zone={zone} {'+south ' if lat < 0 else ''}+ellps=GRS80 +units=m +no_defs")
+
+
+def frame(geom) -> Tuple[float, float, int, int]:
+    """Left, top, columns and rows of the squares, on whole hundreds of metres."""
+    a, b, c, d = geom.bounds
+    x0 = (a - AROUND_M) // CELL_M * CELL_M
+    y1 = -((-(d + AROUND_M)) // CELL_M) * CELL_M
+    cols = int(-((x0 - c - AROUND_M) // CELL_M))
+    rows = int(-((b - AROUND_M - y1) // CELL_M))
+    if cols * rows > MAX_SQUARES:
+        raise TooLarge(f"{cols * rows} squares")
+    return x0, y1, cols, rows
+
+
+def share_inside(geom, x0: float, y1: float, cols: int, rows: int, parts: int = 10) -> np.ndarray:
+    """How much of each square a geometry covers, from ``parts`` x ``parts`` points."""
+    step = CELL_M / parts
+    out = np.zeros((rows, cols), dtype="float32")
+    if geom.is_empty:
+        return out
+    a, b, c, d = geom.bounds                   # only the squares the geometry can touch
+    j0, j1 = max(0, int((a - x0) // CELL_M)), min(cols, int((c - x0) // CELL_M) + 1)
+    i0, i1 = max(0, int((y1 - d) // CELL_M)), min(rows, int((y1 - b) // CELL_M) + 1)
+    if j1 <= j0 or i1 <= i0:
+        return out
+    xs = x0 + j0 * CELL_M + step * (np.arange((j1 - j0) * parts) + 0.5)
+    ys = y1 - i0 * CELL_M - step * (np.arange((i1 - i0) * parts) + 0.5)
+    shapely.prepare(geom)
+    for i in range(i1 - i0):                   # a row at a time keeps the memory small
+        xx, yy = np.meshgrid(xs, ys[i * parts:(i + 1) * parts])
+        hit = shapely.contains_xy(geom, xx, yy)
+        out[i0 + i, j0:j1] = hit.reshape(parts, j1 - j0, parts).mean((0, 2))
+    return out
+
+
+def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str) -> Dict[str, np.ndarray]:
+    import ee
+
+    cover = ee.Image(mb.MAPBIOMAS_COLLECTIONS[mb.MAPBIOMAS_DEFAULT_COLLECTION])
+
+    def native(year: int):
+        return cover.select(mb.band_for_year(year)).remap(list(NATIVE), [1] * len(NATIVE), 0).unmask(0)
+
+    surface = ee.ImageCollection("COPERNICUS/DEM/GLO30").select("DEM")
+    surface = surface.mosaic().setDefaultProjection(surface.first().projection())
+    slope = ee.Terrain.slope(surface).unmask(0)
+    image = ee.Image.cat(
+        native(YEAR).rename("native"), native(YEAR_LAW).rename("native_2008"),
+        slope.gt(45).rename("steep"), slope.gt(25).And(slope.lte(45)).rename("sloping"),
+    ).toByte()
+    fine = ee.data.computePixels({
+        "expression": image, "fileFormat": "NUMPY_NDARRAY",
+        "grid": {"dimensions": {"width": cols * FINE, "height": rows * FINE}, "crsCode": epsg,
+                 "affineTransform": {"scaleX": CELL_M / FINE, "shearX": 0, "translateX": x0,
+                                     "shearY": 0, "scaleY": -CELL_M / FINE, "translateY": y1}},
+    })
+    return {n: fine[n].reshape(rows, FINE, cols, FINE).mean((1, 3)).astype("float32") for n in fine.dtype.names}
+
+
+def _fetch_rivers(bounds: Sequence[float]) -> List[Any]:
+    """River lines of IBGE's 1:250,000 base inside ``bounds`` (degrees)."""
+    r = requests.get(RIVERS_URL, timeout=(6, 20), params={
+        "service": "WFS", "version": "1.0.0", "request": "GetFeature", "typeName": RIVERS_LAYER,
+        "bbox": ",".join(f"{v:.5f}" for v in bounds), "outputFormat": "application/json", "maxFeatures": 5000})
+    r.raise_for_status()
+    return [shape(f["geometry"]) for f in r.json().get("features") or [] if f.get("geometry")]
+
+
+def _fetch_biome(lat: float, lon: float) -> str:
+    import ee
+
+    names = ee.FeatureCollection(ds.IBGE_BIOME_DOMAIN["asset"]).filterBounds(ee.Geometry.Point([lon, lat]))
+    return (names.aggregate_array("nm_bm").getInfo() or [""])[0]
+
+
+def _fetch_vegetation(geojson: Mapping[str, Any]) -> Dict[str, float]:
+    """Hectares of each vegetation kind in the property, from IBGE's map of what grew there."""
+    import ee
+
+    here = ee.Geometry(dict(geojson))
+    parts = ee.FeatureCollection(iv.IBGE_VEG_ASSET).filterBounds(here).map(
+        lambda f: ee.Feature(None, {"legend": f.get("legenda_1"), "contact": f.get("nm_contat"),
+                                    "ha": f.geometry().intersection(here, 10).area(10).divide(10000)}))
+    out: Dict[str, float] = {}
+    for f in parts.getInfo()["features"]:
+        p = f["properties"]
+        if (p.get("legend") or "").startswith("Corpo d"):
+            continue                           # water has no vegetation type
+        kind = vegetation_kind(p.get("legend") or "", p.get("contact") or "")
+        out[kind] = out.get(kind, 0.0) + float(p["ha"])
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# The suggested order
+# --------------------------------------------------------------------------- #
+def patches(native: np.ndarray) -> np.ndarray:
+    """Number of the patch each square belongs to; squares touching by a corner are together."""
+    rows, cols = native.shape
+    label = np.zeros(native.shape, dtype=int)
+    count = 0
+    for start in zip(*np.where(native)):
+        if label[start]:
+            continue
+        count += 1
+        label[start], stack = count, [start]
+        while stack:
+            i, j = stack.pop()
+            for a in range(max(0, i - 1), min(rows, i + 2)):
+                for b in range(max(0, j - 1), min(cols, j + 2)):
+                    if native[a, b] and not label[a, b]:
+                        label[a, b] = count
+                        stack.append((a, b))
+    return label
+
+
+def links(native: np.ndarray, mine: np.ndarray, river: np.ndarray) -> np.ndarray:
+    """Squares of the property that join separate patches by the shortest ways.
+
+    Every patch grows at once through the property; where two meet is the best way between them.
+    The cheapest meetings are kept until nothing else joins (a minimum spanning tree). River squares
+    cost half, because they would be recovered anyway.
+    """
+    label = patches(native)
+    size = np.bincount(label.ravel())
+    keep = np.flatnonzero(size >= MIN_PATCH)
+    keep = keep[keep > 0]
+    out = np.zeros_like(mine)
+    if len(keep) < 2:
+        return out
+    owner = np.where(np.isin(label, keep), label, 0)
+    cost = np.where(owner > 0, 0.0, np.inf)
+    came: Dict[Tuple[int, int], Tuple[int, int]] = {}
+    # Only squares beside the property can start: growth never crosses the neighbours' land.
+    heap = [(0.0, int(i), int(j)) for i, j in zip(*np.where(owner > 0))]
+    heapq.heapify(heap)
+    rows, cols = native.shape
+    meet: Dict[Tuple[int, int], Tuple[float, Any, Any]] = {}
+    while heap:
+        c, i, j = heapq.heappop(heap)
+        if c > cost[i, j]:
+            continue
+        for a, b in ((i + 1, j), (i - 1, j), (i, j + 1), (i, j - 1)):
+            if not (0 <= a < rows and 0 <= b < cols):
+                continue
+            if owner[a, b] and owner[a, b] != owner[i, j]:
+                pair = tuple(sorted((int(owner[i, j]), int(owner[a, b]))))
+                total = c + cost[a, b]
+                if total <= MAX_LINK and (pair not in meet or total < meet[pair][0]):
+                    meet[pair] = (total, (i, j), (a, b))
+            if owner[a, b] or not mine[a, b]:
+                continue
+            step = c + (0.5 if river[a, b] else 1.0)
+            if step < cost[a, b] and step <= MAX_LINK:
+                cost[a, b], owner[a, b], came[(a, b)] = step, owner[i, j], (i, j)
+                heapq.heappush(heap, (step, a, b))
+    root = {int(k): int(k) for k in keep}
+
+    def find(k: int) -> int:
+        while root[k] != k:
+            k = root[k]
+        return k
+
+    for (p, q), (_total, one, other) in sorted(meet.items(), key=lambda m: m[1][0]):
+        if find(p) == find(q):
+            continue
+        root[find(p)] = find(q)
+        for square in (one, other):
+            while square in came:
+                out[square] = True
+                square = came[square]
+    return out & mine & ~native
+
+
+def classify(grid: Grid) -> np.ndarray:
+    """The kind of each square of the property (index in KINDS), -1 outside it."""
+    mine, native = grid.mine, grid.native >= 0.5
+    out = np.full(mine.shape, -1, dtype=int)
+    out[mine] = KINDS.index(USE)
+    around = np.zeros(mine.shape, dtype=int)
+    padded = np.pad(native, 1)
+    for a in (0, 1, 2):
+        for b in (0, 1, 2):
+            if (a, b) != (1, 1):
+                around += padded[a:a + mine.shape[0], b:b + mine.shape[1]]
+    out[mine & (around >= 3)] = KINDS.index(EDGE)
+    out[links(native, mine, grid.river)] = KINDS.index(LINK)
+    out[mine & grid.river] = KINDS.index(RIVER)
+    out[mine & native] = KINDS.index(NATIVE_SQ)
+    return out
+
+
+def summary(grid: Grid, kinds: np.ndarray, total_ha: float) -> Dict[str, Any]:
+    """Hectares, by area and not by counting squares, scaled to the property's own area."""
+    measured = float(grid.inside.sum()) or 1.0
+    k = total_ha / measured
+    rows = []
+    for index, kind in enumerate(KINDS):
+        at = kinds == index
+        share = grid.native if kind == NATIVE_SQ else 1 - grid.native
+        rows.append({"kind": kind, "color": COLORS[kind], "squares": int(at.sum()),
+                     "ha": round(float((grid.inside * share)[at].sum()) * k, 1)})
+
+    def of(layer: np.ndarray) -> float:
+        return round(float((grid.inside * layer).sum()) * k, 1)
+
+    return {"total_ha": round(total_ha, 1), "native_ha": of(grid.native), "native_2008_ha": of(grid.native_2008),
+            "steep_ha": of(grid.steep), "sloping_ha": of(grid.sloping),
+            "strip_ha": round(float(grid.strip.sum()) * k, 1),
+            "strip_open_ha": round(float((grid.strip * (1 - grid.native)).sum()) * k, 1), "rows": rows}
+
+
+def against(total_ha: float, native_ha: float, pct: float) -> Dict[str, Any]:
+    """What the percentage means in hectares here, and how far the native vegetation is from it."""
+    target = total_ha * pct / 100.0
+    return {"pct": pct, "target_ha": round(target, 1), "gap_ha": round(native_ha - target, 1),
+            "above": native_ha >= target}
+
+
+#: Art. 66, § 2: up to 20 years, at least a tenth of the area every two years.
+STEP_YEARS, LAW_STEPS, PLAN_STEPS = 2, 10, 5
+
+
+def plan(rows: Sequence[Mapping[str, Any]], gap_ha: float) -> List[Dict[str, Any]]:
+    """Ten years in five steps, filled in the suggested order.
+
+    Below the percentage, each step is a tenth of what is missing (the law's own rhythm, so ten
+    years is half). At or above it, the squares by rivers and between patches are shared out.
+    """
+    left = {r["kind"]: float(r["ha"]) for r in rows if r["kind"] != NATIVE_SQ}
+    order = [RIVER, LINK, EDGE, USE]
+    if gap_ha < 0:
+        each = -gap_ha / LAW_STEPS
+    else:
+        order = [RIVER, LINK]
+        each = sum(left.get(k, 0) for k in order) / PLAN_STEPS
+    out = []
+    for n in range(PLAN_STEPS):
+        need, parts = each, []
+        for kind in order:
+            take = min(need, left.get(kind, 0.0))
+            if take >= 0.05:
+                parts.append({"kind": kind, "ha": round(take, 1)})
+                left[kind] -= take
+                need -= take
+        if parts:
+            out.append({"from": n * STEP_YEARS + 1, "to": (n + 1) * STEP_YEARS,
+                        "ha": round(each - max(need, 0), 1), "parts": parts})
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# For the map
+# --------------------------------------------------------------------------- #
+def picture(grid: Grid, kinds: np.ndarray) -> Dict[str, Any]:
+    """The squares as a small PNG, with its corners in degrees.
+
+    A picture and not shapes: 6 000 ha of broken-up land is 670 kB of coordinates and 30 kB of
+    picture. Each point of it is looked up in the grid, so the squares stay in their true place
+    although the map uses another projection.
+    """
+    from PIL import Image
+
+    a, b, c, d = grid.geom.bounds
+    back = Transformer.from_crs(grid.crs, WGS84, always_xy=True)
+    west, south, east, north = back.transform_bounds(a - CELL_M, b - CELL_M, c + CELL_M, d + CELL_M)
+    side = max(c - a, d - b) / CELL_M + 2
+    per_square = max(1, min(16, int(1800 / side)))
+    web = Transformer.from_crs(CRS.from_epsg(3857), grid.crs, always_xy=True)
+    to_web = Transformer.from_crs(WGS84, CRS.from_epsg(3857), always_xy=True)
+    (wx, wy), (ex, ny) = to_web.transform(west, south), to_web.transform(east, north)
+    scale = per_square * side / max(ex - wx, ny - wy)
+    width, height = max(1, round((ex - wx) * scale)), max(1, round((ny - wy) * scale))
+    xx, yy = np.meshgrid(wx + (np.arange(width) + 0.5) / scale, ny - (np.arange(height) + 0.5) / scale)
+    x, y = web.transform(xx, yy)
+    col, row = (x - grid.x0) / CELL_M, (grid.y1 - y) / CELL_M
+    i, j = np.floor(row).astype(int), np.floor(col).astype(int)
+    ok = (i >= 0) & (j >= 0) & (i < kinds.shape[0]) & (j < kinds.shape[1])
+    value = np.where(ok, kinds[np.clip(i, 0, kinds.shape[0] - 1), np.clip(j, 0, kinds.shape[1] - 1)], -1)
+    pixels = np.where(value >= 0, value + 1, 0).astype("uint8")
+    if per_square >= 6:                        # the white line between squares
+        line = ((col - np.floor(col)) < 1.0 / per_square) | ((row - np.floor(row)) < 1.0 / per_square)
+        pixels[(value >= 0) & line] = len(KINDS) + 1
+    image = Image.fromarray(pixels, mode="P")
+    palette = [0, 0, 0]
+    for kind in KINDS:
+        palette += [int(COLORS[kind][n:n + 2], 16) for n in (1, 3, 5)]
+    image.putpalette(palette + [255, 255, 255])
+    out = io.BytesIO()
+    image.save(out, "PNG", transparency=0, optimize=True)
+    return {"url": "data:image/png;base64," + base64.b64encode(out.getvalue()).decode(),
+            "bounds": [[south, west], [north, east]]}
+
+
+# --------------------------------------------------------------------------- #
+# All of it
+# --------------------------------------------------------------------------- #
+def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
+    """Everything the page shows, as plain values."""
+    started = time.monotonic()
+    get_ee()                                   # before the parallel calls, which need it ready
+    here = shape(dict(geojson))
+    lon, lat = here.centroid.x, here.centroid.y
+    crs = sirgas_utm(lon, lat)
+    zone = int((lon + 180) // 6) + 1
+    epsg = f"EPSG:{(31960 if lat < 0 else 31954) + zone}"
+    forward = Transformer.from_crs(WGS84, crs, always_xy=True).transform
+    geom = shapely.make_valid(transform(forward, here))
+    x0, y1, cols, rows = frame(geom)
+
+    from .ee_concurrency import get_ee_executor
+    pool = get_ee_executor()
+    shares_job = pool.submit(_fetch_shares, x0, y1, cols, rows, epsg)
+    pad = AROUND_M / 100_000
+    a, b, c, d = here.bounds
+    rivers_job = pool.submit(_fetch_rivers, (a - pad, b - pad, c + pad, d + pad))
+    amazon = in_legal_amazon(uf, lat, lon)
+    biome_job = pool.submit(_fetch_biome, lat, lon)
+    vegetation_job = pool.submit(_fetch_vegetation, geojson) if amazon else None
+
+    inside = share_inside(geom, x0, y1, cols, rows)
+    shares = shares_job.result()
+    rivers: Optional[List[Any]]
+    try:
+        rivers = [transform(forward, r) for r in rivers_job.result()]
+    except Exception as exc:                   # noqa: BLE001 - the page says so and goes on
+        logger.warning("IBGE rivers did not load: %s", exc)
+        rivers = None
+    strip = unary_union(rivers).buffer(STRIP_M).intersection(geom) if rivers else shapely.Polygon()
+    grid = Grid(x0=x0, y1=y1, crs=crs, geom=geom, inside=inside,
+                strip=share_inside(strip, x0, y1, cols, rows), **shares)
+    vegetation = vegetation_job.result() if vegetation_job else {}
+    kinds = classify(grid)
+    out = summary(grid, kinds, area_ha(dict(geojson)))
+    out.update(reserve=usual_reserve(amazon, vegetation, biome_job.result()),
+               biome=biome_job.result(), vegetation=vegetation, rivers_loaded=rivers is not None,
+               river_km=round(sum(r.intersection(geom).length for r in rivers or []) / 1000, 1),
+               picture=picture(grid, kinds), seconds=round(time.monotonic() - started, 1))
+    logger.info("Recover: %d squares in %.1fs", cols * rows, out["seconds"])
+    return out
+
+
+__all__ = ["Grid", "TooLarge", "against", "build", "classify", "picture", "plan", "in_legal_amazon", "links", "patches",
+           "summary", "usual_reserve", "vegetation_kind", "COLORS", "KINDS", "YEAR", "YEAR_LAW"]
