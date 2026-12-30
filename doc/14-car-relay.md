@@ -96,12 +96,12 @@ gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --proj
 gcloud run services add-iam-policy-binding car-relay --project ee-leandromet --region southamerica-east1 --member serviceAccount:streamlit-ee-service@ee-leandromet.iam.gserviceaccount.com --role roles/run.invoker
 ```
 
-3. Push `main`, so the published app knows the setting.
+3. The setting `CS_SICAR_RELAY` lives in `cloudbuild.yaml`, in the `--set-env-vars` line. Push
+   `main` to publish it. **Do not set it only with `gcloud`:** each publication replaces the whole
+   list, and on 30 December 2026 the app lost the relay this way, on the first push after it.
 
-4. Point the app at it:
+To undo, remove it from `cloudbuild.yaml` and push. For an immediate effect, also run:
 
 ```bash
-gcloud run services update camposcope --project ee-leandromet --region us-west1 --update-env-vars CS_SICAR_RELAY=https://car-relay-652582010777.southamerica-east1.run.app
+gcloud run services update camposcope --project ee-leandromet --region us-west1 --remove-env-vars CS_SICAR_RELAY
 ```
-
-To undo, remove the setting: `--remove-env-vars CS_SICAR_RELAY`.
