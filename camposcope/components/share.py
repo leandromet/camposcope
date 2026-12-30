@@ -1,7 +1,7 @@
 """The "Copy link" button and what it says about privacy, for both pages.
 
-One button per page, over the map: the property card is drawn twice (the side panel and the phone
-sheet), and ``copy_link_button`` finds itself by a fixed id.
+One button per page, over the map, where it is reached without scrolling the property card (drawn
+twice: the side panel and the phone sheet).
 """
 
 from __future__ import annotations

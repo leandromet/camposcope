@@ -204,4 +204,4 @@ def test_both_pages_mount_the_place_script_and_one_button():
     from camposcope.pages.index import index
     for page in (index, canada_index):
         text = str(page())
-        assert "__umaPlace" in text and "uma-copy-link" in text
+        assert "__umaPlace" in text and "data-uma-copy" in text
