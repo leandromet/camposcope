@@ -1,13 +1,25 @@
 # InovaCAR — respostas para o formulário de inscrição (Camposcope)
 
-Respostas da página 4 do formulário (escolha do desafio e características da solução), revistas em
-30/12/2026. Cada uma cabe em 1000 caracteres (contagem ao lado do título, com os colchetes).
+Respostas das páginas 2 (descrição da solução) e 4 (escolha do desafio e características da solução)
+do formulário, revistas em 30/12/2026. Cada uma cabe em 1000 caracteres (contagem ao lado do título, com os colchetes).
 **Só falta o que está entre colchetes.** As regras, as notas e o plano estão no repositório de
 estudo, em `premio_inovacar/README.md`.
 
 ---
 
-## Escolha do desafio
+## Página 2: descreva a solução <!-- 944 caracteres -->
+
+Problema: muitos produtores não corrigem o CAR porque não entendem o que o cadastro diz.
+
+Como funciona: com o código do imóvel, no celular, o Camposcope abre o desenho do Sicar e o cartão "O que conferir no cadastro". Ele mostra, em frases simples, cadastros sobrepostos, área declarada e medida, situação e etapa da análise. Cada ponto diz o que fazer e leva ao canal oficial. Uma folha em PDF, com mapa e código QR, vai para o sindicato ou o técnico.
+
+Quem se beneficia: o pequeno produtor; sindicatos e assistência técnica, que o orientam; e órgãos ambientais, que podem receber correções mais bem preparadas.
+
+Diferenciais: linguagem simples; três medidas da área, para comparar com o documento da terra; imagem de perto de 22/07/2008, sempre com a data; uso da terra de 1985 a 2025, no imóvel e em volta. É gratuito, sem conta e de código aberto. Não diz se o imóvel está regular nem envia a retificação: isso segue com o órgão ambiental.
+
+---
+
+## Página 4: escolha do desafio
 
 **Desafio 1 — Apoiando produtores rurais na retificação do CAR.**
 
@@ -18,16 +30,6 @@ O Desafio 3 (acesso aos dados do CAR) não foi escolhido: pediria uma cópia pú
 API, que o Camposcope não tem.
 
 ---
-
-## Descrição da solução <!-- 944 caracteres -->
-
-Problema: muitos produtores não corrigem o CAR porque não entendem o que o cadastro diz.
-
-Como funciona: com o código do imóvel, no celular, o Camposcope abre o desenho do Sicar e o cartão "O que conferir no cadastro". Ele mostra, em frases simples, cadastros sobrepostos, área declarada e medida, situação e etapa da análise. Cada ponto diz o que fazer e leva ao canal oficial. Uma folha em PDF, com mapa e código QR, vai para o sindicato ou o técnico.
-
-Quem se beneficia: o pequeno produtor; sindicatos e assistência técnica, que o orientam; e órgãos ambientais, que podem receber correções mais bem preparadas.
-
-Diferenciais: linguagem simples; três medidas da área, para comparar com o documento da terra; imagem de perto de 22/07/2008, sempre com a data; uso da terra de 1985 a 2025, no imóvel e em volta. É gratuito, sem conta e de código aberto. Não diz se o imóvel está regular nem envia a retificação: isso segue com o órgão ambiental.
 
 ## Aderência da solução ao desafio <!-- 962 caracteres -->
 
