@@ -58,7 +58,7 @@ Mato Grosso: 7 places with only a cancelled registration are empty, 8 valid ones
 
 **It is gentle with the GeoServer** (constraint C5). Searches still go one at a time. Each copy
 of the app asks for at most five map images at once, only inside Brazil, and keeps them in memory
-(64 MB); the browser keeps them for a day. The relay is one machine at most.
+(64 MB); the browser keeps them for a day. The relay is two machines at most.
 
 ## Neighbours of properties with a long outline
 
@@ -87,15 +87,28 @@ Properties and the CAR layer become visible from any country. The CAR limits are
 the block may be a choice of the agency. The lasting solution is official access: ask the MGI/SFB.
 If they ask us to stop, remove the setting. If the GeoServer opens again, remove it too.
 
+## Size and cost (30 December 2026)
+
+0 to 2 machines, 1 CPU, 256 MiB, 16 requests each. It is off, and costs nothing, when nobody searches.
+
+- **Why not less than 1 CPU:** Cloud Run then accepts one request at a time per machine. With two machines, a map
+  that asks for five images at once would wait. One CPU shared by 16 requests is cheaper than that.
+- **Why not 128 MiB:** it used about 41 MB, but one CAR answer can have 30 MB. The free memory allowance runs out
+  after the CPU one, so less memory saves nothing.
+- **Use on the first day, with all our tests:** 306 seconds of machine time and 36 MB sent. Google's free allowance is
+  180,000 CPU-seconds a month for the whole billing account, shared with the other apps, at the prices of the
+  cheaper regions. Data leaving São Paulo may be charged apart.
+- **Test after the change:** 40 map images, 20 at a time: all arrived, half within 0.5 s, the slowest in 1.6 s.
+
 ## Deploy, change or undo
 
 Always update the relay **before** publishing an app version that needs something new from it.
 
-1. The relay, private, one machine at most:
+1. The relay, private, two machines at most:
 
 ```bash
 gcloud builds submit relay --tag gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet
-gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --max-instances 1 --memory 512Mi --concurrency 16 --timeout 60
+gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --cpu 1 --memory 256Mi --min-instances 0 --max-instances 2 --concurrency 16 --cpu-throttling --no-cpu-boost --timeout 60
 ```
 
 2. Let only Camposcope call it:
