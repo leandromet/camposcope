@@ -53,6 +53,13 @@ _session: Optional[requests.Session] = None
 _session_lock = threading.Lock()
 
 
+#: For a click on the map, which has something else to show (a 500 ha square) when
+#: the CAR is silent: one short attempt, then no new attempt for a minute.
+_QUICK_TIMEOUT = (4, 12)
+_OUTAGE_S = 60
+_down_until = 0.0
+
+
 class _Tls12Adapter(HTTPAdapter):
     """TLS parameters the public GeoServer actually accepts.
 
@@ -103,6 +110,10 @@ class SicarError(RuntimeError):
     cadastral failure differently from an Earth Engine failure, because the two
     halves fail independently (doc/08-ui-ux.md §6).
     """
+
+
+class SicarDown(SicarError):
+    """No answer at all, as opposed to an answer that says no."""
 
 
 def get_session() -> requests.Session:
@@ -261,47 +272,65 @@ def _relay_headers() -> Dict[str, str]:
     return {"Authorization": f"Bearer {token}"}
 
 
-def _get(params: Dict[str, Any]) -> requests.Response:
+def forget_outage() -> None:
+    """The user asked to try again: do not wait for the minute to end."""
+    global _down_until
+    _down_until = 0.0
+
+
+def _get(params: Dict[str, Any], *, quick: bool = False) -> requests.Response:
     """One serialised, timed, identified GET.
 
     Retries once on a transport error, then gives up: a public service that is
     down should produce an error naming it, not a retry loop (doc/05 §6).
     """
+    global _down_until
+    if quick and time.monotonic() < _down_until:
+        raise SicarDown("O GeoServer do CAR não respondeu há instantes.")
     session = get_session()
+    timeout = _QUICK_TIMEOUT if quick else _TIMEOUT
     last: Optional[Exception] = None
-    for attempt in (1, 2):
-        with _LOCK:
+    for attempt in (1,) if quick else (1, 2):
+        if not _LOCK.acquire(timeout=15 if quick else -1):
+            raise SicarDown("O GeoServer do CAR ainda não respondeu à consulta anterior.")
+        try:
             try:
                 started = time.monotonic()
                 if SICAR_RELAY:
                     r = session.get(f"{SICAR_RELAY}/ows", params=params,
-                                    headers=_relay_headers(), timeout=_TIMEOUT)
+                                    headers=_relay_headers(), timeout=timeout)
                 else:
-                    r = session.get(SICAR_BASE, params=params, timeout=_TIMEOUT)
+                    r = session.get(SICAR_BASE, params=params, timeout=timeout)
                 elapsed = time.monotonic() - started
             except requests.RequestException as exc:      # transport-level
                 last = exc
                 logger.warning("SICAR request failed (attempt %d): %s", attempt, exc)
-                time.sleep(1.5 * attempt)
+                if not quick:
+                    time.sleep(1.5 * attempt)
                 continue
+        finally:
+            _LOCK.release()
         logger.info("SICAR %s → %d in %.2fs",
                     params.get("request"), r.status_code, elapsed)
         if r.status_code >= 500 and attempt == 1:
             last = SicarError(f"HTTP {r.status_code}")
-            time.sleep(1.5)
+            if not quick:
+                time.sleep(1.5)
             continue
         if r.status_code != 200:
             raise SicarError(
                 f"O GeoServer do CAR respondeu HTTP {r.status_code}."
             )
+        _down_until = 0.0
         return r
-    raise SicarError(
+    _down_until = time.monotonic() + _OUTAGE_S
+    raise SicarDown(
         f"Não foi possível contatar o GeoServer do CAR ({SICAR_BASE}): {last}"
     )
 
 
-def _get_json(params: Dict[str, Any]) -> dict:
-    r = _get(params)
+def _get_json(params: Dict[str, Any], **kw: Any) -> dict:
+    r = _get(params, **kw)
     try:
         return r.json()
     except ValueError as exc:
@@ -394,7 +423,7 @@ def at_point(lat: float, lon: float, uf: str, *, limit: int = 25) -> List[Imovel
             typeName=layer,
             maxFeatures=limit,
             cql_filter=cql,
-        ))
+        ), quick=True)
         now = _now()
         found = [Imovel.from_feature(f, now) for f in data.get("features") or []]
         found.sort(key=lambda i: i.area_declarada_ha, reverse=True)
@@ -563,7 +592,7 @@ def wms_layer_spec(uf: str, *, opacity: float = 0.6) -> Dict[str, Any]:
 
 
 __all__ = [
-    "Imovel", "SicarError",
+    "Imovel", "SicarError", "SicarDown", "forget_outage",
     "by_code", "at_point", "overlapping",
     "count_in_municipio", "list_in_municipio",
     "wms_layer_spec", "clear_cache", "get_session",

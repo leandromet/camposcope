@@ -58,8 +58,12 @@ TRANSLATIONS_PT: dict[str, str] = {
         "uma parcela para analisá-la.",
     "search_places_attribution": "Busca de lugares © colaboradores do "
         "OpenStreetMap (ODbL)",
-    "search_candidates_note": "Mais de uma parcela cobre este ponto — "
-        "escolha qual analisar:",
+    "search_candidates_note": "Mais de uma parcela cobre este ponto. Abrimos a maior; escolha outra se quiser:",
+    "candidates_open": "aberta agora",
+    "candidates_close": "Fechar",
+    "map_layers_title": "Camadas",
+    "fold_more": "Ver tudo",
+    "fold_less": "Ver menos",
     "echo_pid": "PID",
     "echo_coordenada": "coordenada",
     "echo_area": "área",
@@ -164,6 +168,7 @@ TRANSLATIONS_PT: dict[str, str] = {
         "público.",
 
     # --- cartão de área sintética (sem parcela, sem parque) --------------- #
+    "square_area": "Área do quadrado",
     "square_title": "Área de análise",
     "square_note": "Nenhuma parcela ou área protegida aqui — este é um "
         "quadrado sintético de 500 ha centrado onde você clicou, para que "

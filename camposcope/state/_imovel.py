@@ -35,6 +35,7 @@ logger = logging.getLogger(__name__)
 #: place, on every change of property (_adopt, _adopt_square).
 #: Cobertura's own fields are left to run_history, which _adopt always chains.
 PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
+    "car_offline": False, "car_offline_closed": False,
     "hansen_error": "", "hansen_loss_rows": [], "hansen_gain_ha": 0.0,
     "hansen_has_run": False, "hansen_provenance": {},
     "biomass_error": "", "biomass_rows": [], "biomass_provenance": {},
@@ -75,6 +76,11 @@ class ImovelMixin(rx.State, mixin=True):
     #: registrations are the normal state of a self-declared cadastre, so this
     #: is a first-class UI state, not an error path (decision D7).
     candidates: List[Dict[str, Any]] = []
+
+    #: The CAR did not answer the click, so the area shown is the 500 ha square,
+    #: and there may well be a property there.
+    car_offline: bool = False
+    car_offline_closed: bool = False
 
     # --- the município browser (doc/05 §5.4) ------------------------------
     #: One page of a município's registrations, geometry-less. Geometry arrives
@@ -198,11 +204,10 @@ class ImovelMixin(rx.State, mixin=True):
 
         try:
             found = await asyncio.to_thread(sicar.at_point, lat, lon, uf)
+            offline = False
         except SicarError as exc:
-            async with self:
-                self.searching = False
-                self.sicar_error = str(exc)
-            return
+            logger.warning("CAR did not answer a map click: %s", exc)
+            found, offline = [], True
 
         async with self:
             self.searching = False
@@ -217,6 +222,7 @@ class ImovelMixin(rx.State, mixin=True):
                 # square tier rather than surfacing an error; see
                 # `_adopt_square`'s own docstring.
                 self._adopt_square(lat, lon)
+                self.car_offline = offline
 
         # Expands the mobile sheet from its default "half" toward a view of
         # the freshly-adopted area, mirroring the map-app convention of a
@@ -230,6 +236,18 @@ class ImovelMixin(rx.State, mixin=True):
                self.__class__.write_address, self.__class__.load_overlaps,
                rx.call_script(
                    "window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
+
+    @rx.event
+    def retry_car(self):
+        """Ask the CAR again about the place of the square."""
+        sicar.forget_outage()
+        if len(self.address_point) == 2:
+            return self.__class__.select_at_point(*self.address_point)
+        return None
+
+    @rx.event
+    def close_offline(self) -> None:
+        self.car_offline_closed = True
 
     @rx.event
     def dismiss_candidates(self) -> None:

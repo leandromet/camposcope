@@ -406,20 +406,18 @@ class CanadaParcelMixin(rx.State, mixin=True):
                     self.parcel_error = str(exc)
                 return
 
-            if len(found) == 1:
+            if found:
+                # Several can cover the point: the largest opens and the others
+                # stay on offer, as on the Brazil page (doc/10, D7).
                 async with self:
                     self.searching = False
                     self._adopt_parcel(found[0], lat, lon)
+                    self.candidates = [self._summary(p) for p in found] if len(found) > 1 else []
                 return [self.__class__.run_aci_history,
                         self.__class__.mint_analysis_layer,
                         self.__class__.write_address,
                         rx.call_script("window.__caSheetNudgeOpen && "
                                       "window.__caSheetNudgeOpen()")]
-            if len(found) > 1:
-                async with self:
-                    self.searching = False
-                    self.candidates = [self._summary(p) for p in found]
-                return
             # found == [] falls through to tier 2 — Crown land, the normal
             # case for most of BC's own landmass.
 
@@ -472,7 +470,6 @@ class CanadaParcelMixin(rx.State, mixin=True):
         routine here)."""
         async with self:
             self.searching = True
-            self.candidates = []
         try:
             record = pmbc.by_identifier(identifier)
         except (vocab.PidError, PmbcError) as exc:
@@ -487,6 +484,11 @@ class CanadaParcelMixin(rx.State, mixin=True):
                self.__class__.write_address,
                rx.call_script(
                    "window.__caSheetNudgeOpen && window.__caSheetNudgeOpen()")]
+
+    @rx.event
+    def dismiss_candidates(self) -> None:
+        """Close the offer: the open parcel stays."""
+        self.candidates = []
 
     # --- internals -------------------------------------------------------
     @staticmethod

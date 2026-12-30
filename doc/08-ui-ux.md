@@ -205,3 +205,9 @@ The target is WCAG 2.2 level AA. The rules are in `components/accessible.py`; `t
   ([10](10-open-decisions.md), D7). Before, a question waited in the scrolled side panel, unseen.
 - **Cobertura:** a third for "Antes e agora", two thirds for the yearly chart and its table, when the
   panel is at least 860 px wide; one below the other otherwise.
+- **The Canada page has the same areas, layers box and offer** (`components/fold.py`, `components/offer.py`).
+- **500 ha square in Brazil:** opens where there is no registration, and also when the CAR does not answer
+  a click. In the second case a box says so, says there may be a registration there, and has a button to
+  ask again. A click tries the CAR once (4 s to connect, 12 s to answer); after a failure, clicks open the
+  square at once for a minute. Searching by code still gives the error, since a code has no place to show.
+- **Results panel:** it has its own background, so the map no longer shows at the end of the scroll.

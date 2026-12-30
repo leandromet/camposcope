@@ -16,7 +16,7 @@ import reflex as rx
 
 from ..state import AppState
 from .fold import area, fold
-from .layout import BORDER, MUTED, section
+from .layout import BORDER, MUTED
 
 
 def _row(label, value, *, mono: bool = False, emphasis: bool = False) -> rx.Component:
@@ -56,11 +56,11 @@ def _disclosure_box(text) -> rx.Component:
     one unbroken block."""
     return rx.box(
         rx.text(text, size="1", color=MUTED, line_height="1.45"),
-        padding="2",
+        padding="8px 10px",
         background="var(--gray-2)",
         border=BORDER,
         border_radius="var(--radius-2)",
-        margin_top="2",
+        margin_top="6px",
         margin_bottom="6px",
     )
 
@@ -168,14 +168,17 @@ def _square_card() -> rx.Component:
     """The floor tier: no CAR record here, a synthetic 500 ha square
     instead. Mirrors the Canada page's own ``_square_card``
     (``canada/components/parcel_card.py``), CAR-flavoured."""
-    return section(
-        AppState.tr["square_title"],
-        rx.callout(AppState.tr["square_note"], icon="square-dashed",
-                  color_scheme="gray", size="1"),
-        _row(AppState.tr["square_coordinate"], AppState.imovel["coordinates"],
-             mono=True),
-        _row(AppState.tr["cadastro_area_declarada"], "500 ha", emphasis=True),
+    return rx.box(
+        area(
+            AppState.tr["square_title"], "square-dashed",
+            rx.text(rx.cond(AppState.car_offline, AppState.tr["square_offline_note"], AppState.tr["square_note"]),
+                    size="1", color=MUTED, line_height="1.45"),
+            _row(AppState.tr["square_coordinate"], AppState.imovel["coordinates"],
+                 mono=True),
+            _row(AppState.tr["square_area"], "500 ha", emphasis=True),
+        ),
         _disclosure_box(AppState.tr["square_disclosure"]),
+        width="100%",
     )
 
 

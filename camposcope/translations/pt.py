@@ -191,12 +191,18 @@ TRANSLATIONS_PT: dict[str, str] = {
     "zonas_note": "Anéis medidos a partir da divisa do imóvel, não do meio dele.",
 
     # --- synthetic 500 ha fallback card (components/cadastro.py) -------- #
+    "square_area": "Área do quadrado",
     "square_title": "Área de análise",
     "square_note": (
         "Nenhum registro CAR neste ponto — este é um quadrado sintético de "
         "500 ha centrado onde você clicou, para que as abas de cobertura, "
         "floresta, biomassa e fogo ainda tenham algo para analisar."
     ),
+    "square_offline_note": (
+        "O serviço do CAR não respondeu. Mostramos um quadrado de 500 ha em volta do ponto, "
+        "não um imóvel: pode haver um cadastro aqui."
+    ),
+    "square_offline_retry": "Perguntar ao CAR de novo",
     "square_coordinate": "Ponto central",
     "square_disclosure": (
         "Este limite não é um registro do CAR nem registro oficial de qualquer tipo — é um "
@@ -486,6 +492,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     # --- layers panel (pages/index.py) -------------------------------------- #
     "layers_title": "Camadas",
     "candidates_close": "Fechar",
+    "map_layers_title": "Camadas",
     "fold_more": "Ver tudo",
     "fold_less": "Ver menos",
     "layers_basemap": "Imagem de fundo do mapa",

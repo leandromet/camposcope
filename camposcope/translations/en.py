@@ -189,12 +189,18 @@ TRANSLATIONS_EN: dict[str, str] = {
     "zonas_note": "Rings measured outward from the property's boundary, not from its middle.",
 
     # --- synthetic 500 ha fallback card -------------------------------- #
+    "square_area": "Area of the square",
     "square_title": "Analysis area",
     "square_note": (
         "No CAR registration at this point — this is a synthetic 500 ha "
         "square centred on where you clicked, so the land-cover, forest, "
         "biomass and fire tabs still have something to analyse."
     ),
+    "square_offline_note": (
+        "The CAR service did not answer. This is a 500 ha square around the point, not a "
+        "property: there may be a registration here."
+    ),
+    "square_offline_retry": "Ask the CAR again",
     "square_coordinate": "Centre point",
     "square_disclosure": (
         "This boundary is not a CAR record or any kind of official record "
@@ -467,6 +473,7 @@ TRANSLATIONS_EN: dict[str, str] = {
     # --- layers panel --------------------------------------------------------- #
     "layers_title": "Layers",
     "candidates_close": "Close",
+    "map_layers_title": "Layers",
     "fold_more": "See everything",
     "fold_less": "See less",
     "layers_basemap": "Background image of the map",

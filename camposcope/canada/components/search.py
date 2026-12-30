@@ -12,7 +12,8 @@ import reflex as rx
 
 from ..state import CanadaState as S
 from ...components.accessible import announce, row_button
-from .layout import BORDER, MUTED, section
+from ...components.offer import offer_box, offer_row
+from .layout import ACCENT, BORDER, MUTED, section
 
 _ECHO_COLOR = {
     "pid": "jade", "postal": "cyan", "coordenada": "blue", "area": "amber",
@@ -150,26 +151,18 @@ def _place_hits() -> rx.Component:
     )
 
 
-def candidate_chooser() -> rx.Component:
+def candidate_chooser(on_map: bool = False) -> rx.Component:
+    """The other parcels at the clicked point: the largest is already open."""
     return rx.cond(
         S.candidates,
-        rx.vstack(
-            rx.text(S.tr["search_candidates_note"], size="1", weight="medium"),
-            rx.foreach(
-                S.candidates,
-                lambda c: row_button(
-                    rx.text(c["identifier"], size="1", font_family="monospace",
-                           style={"overflowWrap": "anywhere"}),
-                    rx.hstack(
-                        rx.text(f"{c['area_registered_ha']} ha", size="1",
-                               weight="bold"),
-                        rx.text(c["parcel_class"], size="1", color=MUTED),
-                        spacing="2", wrap="wrap",
-                    ),
-                    on_click=S.choose_candidate(c["identifier"]),
-                ),
-            ),
-            spacing="2", width="100%",
+        offer_box(
+            S.tr["search_candidates_note"],
+            rx.foreach(S.candidates, lambda c: offer_row(
+                c["identifier"] == S.parcel["identifier"], c["area_registered_ha"],
+                f"{c['identifier']} · {c['parcel_class']}",
+                S.tr["candidates_open"], S.choose_candidate(c["identifier"]), ACCENT)),
+            accent=ACCENT, close_label=S.tr["candidates_close"],
+            on_close=S.dismiss_candidates, on_map=on_map,
         ),
     )
 

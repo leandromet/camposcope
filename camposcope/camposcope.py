@@ -66,7 +66,7 @@ app = rx.App(
         # query of its own — this one has to win where both apply.
         rx.el.style("""
             @media (max-height: 500px) and (orientation: landscape) {
-              #desktop-sidebar, #results-drawer, #map-layers,
+              #desktop-sidebar, #results-drawer, .cs-map-layers,
               #ca-desktop-sidebar, #ca-results-drawer { display: none !important; }
               #mobile-sheet, #ca-mobile-sheet { display: flex !important; }
               .cs-split-panel { flex-direction: column !important; }

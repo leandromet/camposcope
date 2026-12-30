@@ -6,6 +6,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ...components.accessible import MAP_LABEL, MAIN_ID, by_lang, labelled_switch, page_language, skip_link
+from ...components.fold import map_layers
 from ...components.map.leaflet_map import leaflet_map
 from ...components.place_link import place_script
 from ...components.quickstart import quickstart_card
@@ -355,10 +356,8 @@ def _sidebar() -> rx.Component:
                 width="100%", padding_top="8px",
             ),
             search_panel(),
-            candidate_chooser(),
             parcel_card(),
             zones_panel(),
-            _layers_panel(),
             width="340px", max_width="340px", min_width="340px",
             height="100%", overflow_y="auto",
             padding_x="calc(var(--space-4) + 3px)",
@@ -488,7 +487,9 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         scene_caption(S, S.language),
+        map_layers(_layers_panel(), top=rx.cond(S.has_parcel, "52px", "12px"), tr=S.tr),
         _start_hint(),
+        candidate_chooser(on_map=True),
         share_button(S.has_parcel, S.parcel["kind"] == "parcel", S.language, ACCENT,
                      clear=S.clear_property, clear_label=S.tr["clear_property"]),
         quickstart_card(S, accent=ACCENT, desktop_from=2),

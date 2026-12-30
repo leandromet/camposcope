@@ -23,10 +23,10 @@ TWENTY_LINES = "420px"
 CSS = """
 .cs-area { width: 100%; border: 1px solid var(--gray-5); border-radius: var(--radius-3); margin-top: 10px;
   background: var(--color-panel-solid); }
-.cs-area > summary, #map-layers > summary { list-style: none; display: flex; align-items: center; gap: 8px;
+.cs-area > summary, .cs-map-layers > summary { list-style: none; display: flex; align-items: center; gap: 8px;
   cursor: pointer; padding: 9px 12px; min-height: 28px; border-radius: var(--radius-3); }
-.cs-area > summary::-webkit-details-marker, #map-layers > summary::-webkit-details-marker { display: none; }
-.cs-area > summary:hover, #map-layers > summary:hover { background: var(--gray-3); }
+.cs-area > summary::-webkit-details-marker, .cs-map-layers > summary::-webkit-details-marker { display: none; }
+.cs-area > summary:hover, .cs-map-layers > summary:hover { background: var(--gray-3); }
 .cs-area[open] > summary { border-bottom: 1px solid var(--gray-5); border-radius: var(--radius-3) var(--radius-3) 0 0; }
 .cs-area h2 { font-size: 15px; font-weight: 700; line-height: 1.3; margin: 0; flex: 1; }
 .cs-area-in { padding: 10px 12px; position: relative; }
@@ -41,13 +41,13 @@ details[open] > summary .cs-chev { transform: rotate(180deg); }
   background: var(--accent-3); border: 0; border-radius: var(--radius-2); cursor: pointer; }
 .cs-fold[data-long] > .cs-fold-more:hover { background: var(--accent-4); }
 .cs-fold[data-full] .cs-when-cut, .cs-fold:not([data-full]) .cs-when-full { display: none; }
-#map-layers { position: absolute; left: 54px; z-index: 885; width: max-content; max-width: 270px;
+.cs-map-layers { position: absolute; left: 54px; z-index: 885; width: max-content; max-width: 270px;
   background: var(--color-panel-solid); border: 1px solid var(--gray-5); border-radius: var(--radius-3);
   box-shadow: 0 2px 8px rgba(0,0,0,.15); }
-#map-layers:focus-within { z-index: 995; }
-#map-layers > div { padding: 4px 12px 12px; width: 268px; overflow-y: auto;
+.cs-map-layers:focus-within { z-index: 995; }
+.cs-map-layers > div { padding: 4px 12px 12px; width: 268px; overflow-y: auto;
   max-height: max(140px, calc(100vh - var(--cs-foot, 0px) - 190px)); }
-@media (max-width: 767px) { #map-layers { display: none; } }
+@media (max-width: 767px) { .cs-map-layers { display: none; } }
 
 /* Land cover: a third for the two ends of the series, two thirds for the years and their table. */
 .cs-cover { container-type: inline-size; width: 100%; }
@@ -100,13 +100,14 @@ SCRIPT = """
 """
 
 
-def fold(*children, lines: str = TWENTY_LINES) -> rx.Component:
+def fold(*children, lines: str = TWENTY_LINES, tr=None) -> rx.Component:
     """The first lines, fading, and a button for the rest. Short content has no button."""
+    tr = AppState.tr if tr is None else tr          # the Canada page passes its own table
     return rx.el.div(
         rx.el.div(rx.el.div(*children), class_name="cs-fold-body"),
         rx.el.button(
-            rx.el.span(AppState.tr["fold_more"], class_name="cs-when-cut"),
-            rx.el.span(AppState.tr["fold_less"], class_name="cs-when-full"),
+            rx.el.span(tr["fold_more"], class_name="cs-when-cut"),
+            rx.el.span(tr["fold_less"], class_name="cs-when-full"),
             type="button", class_name="cs-fold-more", aria_expanded="false",
         ),
         class_name="cs-fold", style={"--cs-fold": lines},
@@ -135,13 +136,13 @@ def area(title, icon: str, *children, info=None, title_id: str = "", **props) ->
     )
 
 
-def map_layers(*children, top) -> rx.Component:
+def map_layers(*children, top, tr=None) -> rx.Component:
     """The layers, over the map. On a phone they stay in the sheet: the map has no room."""
-    title = AppState.tr["layers_title"]
+    title = (AppState.tr if tr is None else tr)["map_layers_title"]
     return rx.el.details(
         _summary(title, "layers", rx.el.span(title, style={"fontSize": "14px", "fontWeight": "600", "flex": "1"})),
         rx.el.div(*children),
-        id="map-layers", top=top,
+        class_name="cs-map-layers", top=top,
     )
 
 

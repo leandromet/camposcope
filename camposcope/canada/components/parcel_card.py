@@ -18,7 +18,8 @@ from __future__ import annotations
 import reflex as rx
 
 from ..state import CanadaState as S
-from .layout import BORDER, MUTED, section
+from ...components.fold import area, fold
+from .layout import BORDER, MUTED
 
 
 def _row(label, value, *, mono: bool = False, emphasis: bool = False) -> rx.Component:
@@ -65,8 +66,8 @@ def _disclosure_box(text) -> rx.Component:
     # _disclosure_box` for the full rationale.
     return rx.box(
         rx.text(text, size="1", color=MUTED, line_height="1.45"),
-        padding="2", background="var(--gray-2)", border=BORDER,
-        border_radius="var(--radius-2)", margin_top="2", margin_bottom="6px",
+        padding="8px 10px", background="var(--gray-2)", border=BORDER,
+        border_radius="var(--radius-2)", margin_top="6px", margin_bottom="6px",
     )
 
 
@@ -128,83 +129,51 @@ def _neighbours() -> rx.Component:
 
 
 def _parcel_details_card() -> rx.Component:
-    """A real ParcelMap BC record. The identifier row and the disclosure box
-    stay outside the accordion below as the always-visible summary — same
-    split the Brazil page's own ``cadastro.py::_imovel_details_card`` uses,
-    for the same reason: the identifier is what someone scans for, and the
-    disclosure is permanent (constraint C4's Canada-side counterpart). The
-    dense field dump in between goes in one accordion, mirroring
-    naturametrics' own IFN-filters accordion — open by default, since this
-    is the literal payload of the click just made, not an optional
-    refinement."""
-    return section(
-        S.tr["parcel_title"],
-        _row(S.tr["parcel_identifier"], S.parcel["identifier"], mono=True),
-        rx.accordion.root(
-            rx.accordion.item(
-                rx.accordion.header(
-                    rx.accordion.trigger(
-                        rx.hstack(
-                            rx.icon("list", size=13),
-                            rx.text(S.tr["parcel_details_toggle"], size="1",
-                                   weight="medium"),
-                            spacing="2", align="center",
-                        ),
-                    ),
+    """A real ParcelMap BC record: the fields in an area that opens and closes,
+    and the disclosure outside it, because it is permanent (constraint C4's
+    Canada-side counterpart). Same shape as the Brazil page's ``cadastro.py``."""
+    return rx.box(
+        area(
+            S.tr["parcel_title"], "file-text",
+            fold(rx.vstack(
+                _row(S.tr["parcel_identifier"], S.parcel["identifier"], mono=True),
+                _coordinate_row(),
+                rx.cond(
+                    S.parcel["municipality"] != "Rural",
+                    _row(S.tr["parcel_municipality"],
+                         S.parcel["municipality"]),
+                    _row(S.tr["parcel_regional_district"],
+                         S.parcel["regional_district"]),
                 ),
-                rx.accordion.content(
-                    rx.vstack(
-                        _coordinate_row(),
-                        rx.cond(
-                            S.parcel["municipality"] != "Rural",
-                            _row(S.tr["parcel_municipality"],
-                                 S.parcel["municipality"]),
-                            _row(S.tr["parcel_regional_district"],
-                                 S.parcel["regional_district"]),
-                        ),
-                        _area_block(),
-                        _row(S.tr["parcel_class"], S.parcel["parcel_class"]),
-                        _row(S.tr["parcel_status"], S.parcel["parcel_status"]),
-                        _row(S.tr["parcel_owner_type"], S.parcel["owner_type"]),
-                        rx.cond(
-                            S.parcel["plan_number"],
-                            _row(S.tr["parcel_plan_number"],
-                                 S.parcel["plan_number"], mono=True),
-                        ),
-                        _row(
-                            S.tr["parcel_start_date"],
-                            rx.cond(S.parcel["parcel_start_date"],
-                                   S.parcel["parcel_start_date"],
-                                   S.tr["parcel_start_date_none"]),
-                        ),
-                        _row(
-                            S.tr["parcel_updated"],
-                            rx.cond(S.parcel["when_updated"],
-                                   S.parcel["when_updated"],
-                                   S.tr["parcel_not_reported"]),
-                        ),
-                        _non_land_note(),
-                        _neighbours(),
-                        spacing="2", width="100%", padding_top="0.25rem",
-                    ),
-                    # See the Brazil page's own ``cadastro.py::
-                    # _imovel_details_card`` for why this needs
-                    # `padding_x="0"` — Radix's AccordionContent otherwise
-                    # bakes in its own 16px, stacking on top of the
-                    # sidebar's own and squeezing everything inward.
-                    padding_x="0",
+                _area_block(),
+                _row(S.tr["parcel_class"], S.parcel["parcel_class"]),
+                _row(S.tr["parcel_status"], S.parcel["parcel_status"]),
+                _row(S.tr["parcel_owner_type"], S.parcel["owner_type"]),
+                rx.cond(
+                    S.parcel["plan_number"],
+                    _row(S.tr["parcel_plan_number"],
+                         S.parcel["plan_number"], mono=True),
                 ),
-                value="details",
-            ),
-            type="single", collapsible=True, variant="ghost", width="100%",
-            # `default_value`, not `value` — see the Brazil page's own
-            # `cadastro.py::_imovel_details_card` for why `value` here would
-            # make this accordion controlled-but-never-updated, i.e. stuck
-            # open and unable to respond to clicks.
-            default_value="details",
+                _row(
+                    S.tr["parcel_start_date"],
+                    rx.cond(S.parcel["parcel_start_date"],
+                           S.parcel["parcel_start_date"],
+                           S.tr["parcel_start_date_none"]),
+                ),
+                _row(
+                    S.tr["parcel_updated"],
+                    rx.cond(S.parcel["when_updated"],
+                           S.parcel["when_updated"],
+                           S.tr["parcel_not_reported"]),
+                ),
+                _non_land_note(),
+                _neighbours(),
+                spacing="2", width="100%",
+            ), tr=S.tr),
         ),
-        rx.text(S.tr["address_notice"], size="1", color=MUTED),
+        rx.text(S.tr["address_notice"], size="1", color=MUTED, margin_top="6px"),
         _disclosure_box(S.disclosure),
+        width="100%",
     )
 
 
@@ -230,8 +199,8 @@ def _park_area_block() -> rx.Component:
 
 
 def _park_card() -> rx.Component:
-    return section(
-        S.tr["park_title"],
+    return rx.box(area(
+        S.tr["park_title"], "tree-pine",
         rx.callout(S.tr["park_no_parcel_note"], icon="tree-pine",
                   color_scheme="jade", size="1"),
         _row(S.tr["park_name"], S.parcel["identifier"]),
@@ -249,7 +218,9 @@ def _park_card() -> rx.Component:
         ),
         _row(S.tr["park_managing_authority"], S.parcel["managing_authority"]),
         _park_area_block(),
+        ),
         _disclosure_box(S.tr["park_disclosure"]),
+        width="100%",
     )
 
 
@@ -257,13 +228,15 @@ def _park_card() -> rx.Component:
 # Kind: square — synthetic fallback
 # --------------------------------------------------------------------------- #
 def _square_card() -> rx.Component:
-    return section(
-        S.tr["square_title"],
-        rx.callout(S.tr["square_note"], icon="square-dashed", color_scheme="gray",
-                  size="1"),
-        _row(S.tr["square_coordinate"], S.parcel["identifier"], mono=True),
-        _row(S.tr["parcel_area_registered"], "500 ha", emphasis=True),
+    return rx.box(
+        area(
+            S.tr["square_title"], "square-dashed",
+            rx.text(S.tr["square_note"], size="1", color=MUTED, line_height="1.45"),
+            _row(S.tr["square_coordinate"], S.parcel["identifier"], mono=True),
+            _row(S.tr["square_area"], "500 ha", emphasis=True),
+        ),
         _disclosure_box(S.tr["square_disclosure"]),
+        width="100%",
     )
 
 
@@ -285,15 +258,15 @@ def parcel_card() -> rx.Component:
 def zones_panel() -> rx.Component:
     return rx.cond(
         S.zones,
-        section(
-            S.tr["zones_title"],
+        area(
+            S.tr["zones_title"], "circle-dot-dashed",
             rx.foreach(
                 S.zones,
                 lambda z: rx.hstack(
                     rx.text(z["zone_label"], size="1"),
                     rx.spacer(),
                     rx.text(f"{z['area_ha']} ha", size="1", color=MUTED),
-                    width="100%",
+                    width="100%", padding_right="26px",
                 ),
             ),
             info=S.tr["zones_note"],

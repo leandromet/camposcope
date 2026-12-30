@@ -21,6 +21,7 @@ from ..state import AppState
 from .accessible import announce, row_button
 from .fold import area
 from .layout import ACCENT, BORDER, MUTED, section
+from .offer import offer_box, offer_row
 
 #: One colour per resolver, so the echo line is scannable without being read.
 _ECHO_COLOR = {
@@ -255,53 +256,29 @@ def candidate_chooser(on_map: bool = False) -> rx.Component:
     click looked as if it had done nothing. The phone sheet keeps
     its own copy and scrolls to it.
     """
-    box = dict(
-        position="absolute", top="12px", left="50%", transform="translateX(-50%)",
-        width="min(380px, calc(100% - 24px))", max_height="calc(100% - min(var(--cs-foot, 0px), 45vh) - 40px)",
-        overflow_y="auto", z_index="996", padding="12px 14px",
-        background="var(--color-panel-solid)", border=f"2px solid var(--{ACCENT}-9)",
-        border_radius="var(--radius-3)", box_shadow="0 4px 18px rgba(0,0,0,.35)",
-        display=["none", "none", "block", "block"], class_name="cs-choose",
-    ) if on_map else dict(
-        width="100%", padding_y="8px",
-        on_mount=rx.call_script(
-            "document.querySelectorAll('.cs-choose-sheet').forEach(function(e){e.scrollIntoView({block:'nearest'})})"),
-        class_name="cs-choose-sheet",
-    )
-    return rx.cond(
+    options = rx.cond(
         AppState.candidates,
-        rx.box(
-            rx.vstack(
-                rx.hstack(
-                    rx.text(AppState.tr["search_candidates_note"], size="2", weight="medium", flex="1"),
-                    rx.el.button(rx.icon("x", size=18, aria_hidden="true"), type="button", class_name="cs-plain",
-                                 on_click=AppState.dismiss_candidates, aria_label=AppState.tr["candidates_close"],
-                                 min_width="28px", min_height="28px"),
-                    align="start", spacing="2", width="100%",
-                ),
-                rx.foreach(
-                    AppState.candidates,
-                    lambda c: rx.cond(
-                        c["cod_imovel"] == AppState.imovel["cod_imovel"],
-                        rx.box(
-                            rx.text(f"{c['area_declarada_ha']} ha", size="2", weight="bold", as_="span"),
-                            rx.text(" · ", AppState.tr["candidates_open"], size="2", as_="span"),
-                            padding="6px 8px", border_left=f"4px solid var(--{ACCENT}-9)",
-                            background="var(--accent-3)", border_radius="var(--radius-2)", aria_current="true",
-                        ),
-                        row_button(
-                            rx.text(f"{c['area_declarada_ha']} ha", size="2", weight="bold"),
-                            rx.text(c["condicao"], size="1", color=MUTED),
-                            on_click=AppState.choose_candidate(c["cod_imovel"]),
-                        ),
-                    ),
-                ),
-                spacing="2", width="100%",
-            ),
-            role="region", aria_live="polite", aria_label=AppState.tr["search_candidates_note"],
-            **box,
+        offer_box(
+            AppState.tr["search_candidates_note"],
+            rx.foreach(AppState.candidates, lambda c: offer_row(
+                c["cod_imovel"] == AppState.imovel["cod_imovel"], c["area_declarada_ha"], c["condicao"],
+                AppState.tr["candidates_open"], AppState.choose_candidate(c["cod_imovel"]), ACCENT)),
+            accent=ACCENT, close_label=AppState.tr["candidates_close"],
+            on_close=AppState.dismiss_candidates, on_map=on_map,
         ),
     )
+    offline = rx.cond(
+        AppState.car_offline & ~AppState.car_offline_closed,
+        offer_box(
+            AppState.tr["square_offline_note"],
+            rx.button(rx.cond(AppState.searching, rx.spinner(size="1"), rx.icon("refresh-cw", size=14)),
+                      AppState.tr["square_offline_retry"], on_click=AppState.retry_car,
+                      disabled=AppState.searching, size="2", variant="soft", color_scheme=ACCENT),
+            accent="amber", close_label=AppState.tr["candidates_close"],
+            on_close=AppState.close_offline, on_map=on_map,
+        ),
+    )
+    return rx.fragment(options, offline)
 
 
 def municipio_browser() -> rx.Component:

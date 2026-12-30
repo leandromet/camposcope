@@ -53,8 +53,12 @@ TRANSLATIONS_EN: dict[str, str] = {
         "analyse it.",
     "search_places_attribution": "Place search © OpenStreetMap contributors "
         "(ODbL)",
-    "search_candidates_note": "More than one parcel covers this point — pick "
-        "which to analyse:",
+    "search_candidates_note": "More than one parcel covers this point. The largest is open; choose another if you like:",
+    "candidates_open": "open now",
+    "candidates_close": "Close",
+    "map_layers_title": "Layers",
+    "fold_more": "See everything",
+    "fold_less": "See less",
     "echo_pid": "PID",
     "echo_coordenada": "coordinate",
     "echo_area": "area",
@@ -157,6 +161,7 @@ TRANSLATIONS_EN: dict[str, str] = {
         "it carries no owner names and says nothing about public access.",
 
     # --- synthetic-square card (no parcel, no park) ------------------------ #
+    "square_area": "Area of the square",
     "square_title": "Analysis area",
     "square_note": "No parcel or protected area here — this is a synthetic "
         "500 ha square centred on where you clicked, so the land-cover, "

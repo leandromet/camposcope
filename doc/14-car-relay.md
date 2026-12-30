@@ -77,6 +77,10 @@ simplified and the exact outline gave the same neighbours; 5 with long outlines 
   The first image took 0.4 to 1 s from zoom 11 up, and 3 to 5 s at zoom 8.
 - A caller without permission: 403.
 
+## When the CAR or the relay does not answer
+
+A click opens the 500 ha square, with a notice and a button to ask again ([08](08-ui-ux.md)).
+
 ## Limits, and the lasting solution
 
 Properties and the CAR layer become visible from any country. The CAR limits are public data, but
