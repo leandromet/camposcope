@@ -13,6 +13,7 @@ from .api import register as register_api
 from .canada.pages.index import canada_index
 from .canada.state import CanadaState
 from .analytics import head_components as _analytics_head
+from .components.accessible import CSS as ACCESSIBLE_CSS
 from .config.settings import GA_MEASUREMENT_ID
 from .pages.demonstracao import demonstracao, walkthrough, walkthrough_brasil
 from .pages.index import index
@@ -25,6 +26,7 @@ logging.basicConfig(
 
 
 app = rx.App(
+    html_lang="pt-BR",      # kept on the language shown by components/accessible.page_language
     style={"fontFamily": "Inter, system-ui, sans-serif"},
     head_components=[
         # Without this, mobile browsers lay the page out at ~980px and zoom out
@@ -70,6 +72,7 @@ app = rx.App(
               .cs-split-chart { width: 100% !important; }
             }
         """),
+        rx.el.style(ACCESSIBLE_CSS),
         *_analytics_head(GA_MEASUREMENT_ID),
         # `rx.plotly`'s `config.responsive: true` resizes a chart via its own
         # internal ResizeObserver on the plot's container — which watches

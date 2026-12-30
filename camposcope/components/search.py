@@ -18,6 +18,7 @@ import reflex as rx
 
 from ..config.datasets import TERRITORIOS
 from ..state import AppState
+from .accessible import announce, row_button
 from .layout import BORDER, MUTED, section
 
 #: One colour per resolver, so the echo line is scannable without being read.
@@ -66,15 +67,14 @@ def _search_as_place_link() -> rx.Component:
     way to overrule them without rephrasing the query."""
     return rx.cond(
         AppState.can_search_as_place,
-        rx.link(
+        rx.el.button(
             rx.hstack(
                 rx.icon("map-pin", size=12),
                 rx.text(AppState.tr["search_as_place"], size="1"),
                 spacing="1", align="center",
             ),
-            on_click=AppState.search_as_place,
-            cursor="pointer",
-            underline="hover",
+            type="button", class_name="cs-plain", on_click=AppState.search_as_place,
+            style={"textDecoration": "underline", "minHeight": "24px"},
         ),
     )
 
@@ -107,6 +107,7 @@ def _search_field() -> rx.Component:
             rx.input(
                 rx.input.slot(rx.icon("search", size=14)),
                 placeholder=AppState.tr["search_placeholder"],
+                aria_label=AppState.tr["search_title"], type="search", enter_key_hint="search",
                 value=AppState.query,
                 on_change=AppState.set_query,
                 on_key_down=lambda key: rx.cond(
@@ -119,7 +120,7 @@ def _search_field() -> rx.Component:
                 AppState.query,
                 rx.icon_button(
                     rx.icon("x", size=14),
-                    on_click=AppState.clear_search,
+                    on_click=AppState.clear_search, aria_label=AppState.tr["search_clear"],
                     size="2",
                     variant="soft",
                     color_scheme="gray",
@@ -128,7 +129,7 @@ def _search_field() -> rx.Component:
             spacing="1",
             width="100%",
         ),
-        _echo_line(),
+        announce(_echo_line()),
         _search_as_place_link(),
         rx.button(
             rx.cond(
@@ -146,19 +147,6 @@ def _search_field() -> rx.Component:
     )
 
 
-def _result_row(*children, on_click) -> rx.Component:
-    return rx.box(
-        rx.vstack(*children, spacing="1", align_items="start", width="100%"),
-        on_click=on_click,
-        padding="2",
-        border=BORDER,
-        border_radius="var(--radius-2)",
-        cursor="pointer",
-        width="100%",
-        _hover={"background": "var(--gray-3)"},
-    )
-
-
 def _municipio_hits() -> rx.Component:
     return rx.cond(
         AppState.municipio_hits,
@@ -167,7 +155,7 @@ def _municipio_hits() -> rx.Component:
                     weight="medium", color=MUTED),
             rx.foreach(
                 AppState.municipio_hits,
-                lambda m: _result_row(
+                lambda m: row_button(
                     rx.text(f"{m['nome']} / {m['uf']}", size="1", weight="medium"),
                     on_click=AppState.choose_municipio(m["cod_municipio_ibge"]),
                 ),
@@ -194,7 +182,7 @@ def _territorio_hits() -> rx.Component:
                     weight="medium", color=MUTED),
             rx.foreach(
                 AppState.territorio_hits,
-                lambda t: _result_row(
+                lambda t: row_button(
                     rx.hstack(
                         rx.box(
                             width="8px", height="8px", border_radius="2px",
@@ -232,7 +220,7 @@ def _place_hits() -> rx.Component:
                     weight="medium", color=MUTED),
             rx.foreach(
                 AppState.place_hits,
-                lambda p, i: _result_row(
+                lambda p, i: row_button(
                     rx.hstack(
                         rx.text(p["title"], size="1", weight="medium"),
                         rx.spacer(),
@@ -271,7 +259,7 @@ def candidate_chooser() -> rx.Component:
             ),
             rx.foreach(
                 AppState.candidates,
-                lambda c: _result_row(
+                lambda c: row_button(
                     rx.text(c["cod_imovel"], size="1", font_family="monospace",
                            style={"overflowWrap": "anywhere"}),
                     rx.hstack(
@@ -306,7 +294,7 @@ def municipio_browser() -> rx.Component:
             ),
             rx.foreach(
                 AppState.municipio_list,
-                lambda c: _result_row(
+                lambda c: row_button(
                     rx.text(c["cod_imovel"], size="1", font_family="monospace",
                            style={"overflowWrap": "anywhere"}),
                     rx.hstack(
@@ -345,16 +333,16 @@ def search_panel() -> rx.Component:
     return section(
         AppState.tr["search_title"],
         _search_field(),
-        rx.cond(
+        announce(rx.cond(
             AppState.search_error,
             rx.callout(AppState.search_error, icon="triangle-alert",
                        color_scheme="amber", size="1"),
-        ),
-        rx.cond(
+        ), urgent=True),
+        announce(rx.cond(
             AppState.sicar_error,
             rx.callout(AppState.sicar_error, icon="triangle-alert",
                        color_scheme="amber", size="1"),
-        ),
+        ), urgent=True),
         _municipio_hits(),
         _territorio_hits(),
         _place_hits(),

@@ -15,6 +15,7 @@ import reflex as rx
 from ..config import gbif as gbif_cfg
 from ..config import mapbiomas as mb
 from ..config.datasets import AGB_YEARS
+from .accessible import scrollable
 from ..state import AppState
 from .scenes import scene_controls
 
@@ -53,7 +54,8 @@ def _layer_switch() -> rx.Component:
     ``analysis_layer_enabled`` is a single layer slot re-minted per tab
     (state/_layers.py::mint_analysis_layer)."""
     return rx.switch(checked=AppState.analysis_layer_enabled,
-                     on_change=AppState.toggle_analysis_layer, size="1")
+                     on_change=AppState.toggle_analysis_layer, size="1",
+                     aria_label=AppState.tr["legend_layer_switch"])
 
 
 def _swatch_row(color: str, label) -> rx.Component:
@@ -83,13 +85,14 @@ def _class_legend_rows(rows: rx.Var) -> rx.Component:
             ),
         ),
         spacing="1", width="100%", max_height="160px", overflow_y="auto",
+        **scrollable(AppState.tr["legend_title"]),
     )
 
 
 def _cobertura_legend() -> rx.Component:
     return rx.vstack(
         rx.select(
-            [str(y) for y in mb.MAPBIOMAS_YEARS],
+            [str(y) for y in mb.MAPBIOMAS_YEARS], custom_attrs={"aria-label": AppState.tr["cobertura_ano"]},
             value=AppState.mapbiomas_layer_year.to_string(),
             on_change=AppState.set_mapbiomas_layer_year,
             size="1", width="100%",
@@ -115,7 +118,7 @@ def _spot_section() -> rx.Component:
         rx.hstack(
             rx.text(AppState.tr["legend_spot_2008"], size="1", weight="medium"),
             rx.spacer(),
-            rx.switch(checked=is_spot, on_change=AppState.toggle_spot_basemap,
+            rx.switch(aria_label=AppState.tr["legend_spot_2008"], checked=is_spot, on_change=AppState.toggle_spot_basemap,
                      size="1"),
             width="100%", align="center",
         ),
@@ -195,7 +198,7 @@ def _floresta_legend() -> rx.Component:
 def _biomassa_legend() -> rx.Component:
     return rx.vstack(
         rx.select(
-            [str(y) for y in AGB_YEARS],
+            [str(y) for y in AGB_YEARS], custom_attrs={"aria-label": AppState.tr["cobertura_ano"]},
             value=AppState.biomass_layer_year.to_string(),
             on_change=AppState.set_biomass_layer_year,
             size="1", width="100%",
@@ -405,11 +408,11 @@ def _active_layer_title() -> rx.Component:
 def _collapse_header() -> rx.Component:
     """The legend's own title bar, and its only collapse affordance.
 
-    The whole row is the control, not a small chevron button inside it —
+    The whole row but the switch is one button, not a small chevron inside it —
     a legend on a phone is competing with the map for touch targets, and the
     row is already there.
     """
-    return rx.hstack(
+    toggle = rx.el.button(
         rx.icon("list", size=13, color="var(--gray-11)", flex_shrink="0"),
         rx.box(
             _active_layer_title(),
@@ -426,18 +429,6 @@ def _collapse_header() -> rx.Component:
             },
         ),
         rx.spacer(),
-        # The layer's own on/off switch, hoisted out of the panels below so it
-        # is still reachable with the legend collapsed — turning a layer off
-        # is the single most likely reason to be looking at this box on a
-        # phone, and it should not require expanding the thing that is in the
-        # way. `on_click` stops here: the switch drives its own state, and
-        # letting the click bubble to the row would toggle the panel open or
-        # shut every time a layer is switched.
-        rx.box(
-            _layer_switch(),
-            on_click=rx.stop_propagation,
-            display="flex", align_items="center", flex_shrink="0",
-        ),
         rx.icon(
             "chevron-down", size=14, color="var(--gray-11)", flex_shrink="0",
             style={
@@ -447,18 +438,23 @@ def _collapse_header() -> rx.Component:
             },
         ),
         on_click=AppState.toggle_legend,
-        role="button",
-        tab_index=0,
-        cursor="pointer",
+        type="button",
+        class_name="cs-plain",
         aria_expanded=AppState.legend_open.to_string(),
         aria_label=rx.cond(AppState.legend_open,
                            AppState.tr["legend_collapse_aria"],
                            AppState.tr["legend_expand_aria"]),
-        width="100%", spacing="2", align="center",
+        style={"display": "flex", "alignItems": "center", "gap": "8px", "flex": "1", "minWidth": "0"},
         # A touch target, not a text row: 28px is the same height the
         # sidebar's own collapse control uses (pages/index.py::_sidebar).
         min_height="28px",
     )
+    # The layer's own on/off switch, hoisted out of the panels below so it is
+    # still reachable with the legend collapsed — turning a layer off is the
+    # single most likely reason to be looking at this box on a phone. Beside
+    # the button, never inside it: a control within a control is one a screen
+    # reader cannot tell apart.
+    return rx.hstack(toggle, _layer_switch(), width="100%", spacing="3", align="center")
 
 
 def map_legend() -> rx.Component:
@@ -494,7 +490,8 @@ def map_legend() -> rx.Component:
                     padding_top="6px",
                 ),
             ),
-            on_mount=rx.call_script(_NARROW_VIEWPORT_JS,
+            class_name="cs-legend",
+        on_mount=rx.call_script(_NARROW_VIEWPORT_JS,
                                    callback=AppState.adopt_viewport),
             **_BOX_STYLE,
         ),

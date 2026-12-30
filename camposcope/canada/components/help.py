@@ -121,7 +121,7 @@ def how_to_cite_dialog() -> rx.Component:
                 rx.icon("quote", size=15),
                 rx.text(S.tr["cite_trigger"],
                         display=["none", "none", "block", "block"]),
-                size="1", variant="soft", color_scheme="gray",
+                size="1", variant="soft", color_scheme="gray", aria_label=S.tr["cite_trigger"],
             )
         ),
         rx.dialog.content(
@@ -183,7 +183,7 @@ def export_dialog() -> rx.Component:
                 rx.icon("download", size=15),
                 rx.text(S.tr["download_button"],
                         display=["none", "none", "block", "block"]),
-                size="1", variant="soft", color_scheme="gray",
+                size="1", variant="soft", color_scheme="gray", aria_label=S.tr["download_button"],
             )
         ),
         rx.dialog.content(

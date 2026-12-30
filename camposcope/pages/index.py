@@ -4,7 +4,9 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ..components.accessible import MAP_LABEL, MAIN_ID, by_lang, labelled_switch, page_language, skip_link
 from ..components.cadastro import cadastral_card, zones_panel
+from ..components.checklist import checklist_card
 from ..components.layout import ACCENT, BORDER, MUTED, _info_icon, header, section
 from ..components.map.leaflet_map import leaflet_map
 from ..components.map_legend import map_legend
@@ -97,7 +99,7 @@ _SHEET_SCRIPT = """
     el.style.height = target + 'px';
     el.style.maxHeight = target + 'px';
     window.setTimeout(function () { el.style.transition = ''; }, 220);
-    updateTab(el);
+    updateTab(el, target);   // the height it is going to, not the one it is leaving
   }
 
   // The mobile sheet's handle is a coloured tab with a chevron, not the
@@ -106,12 +108,16 @@ _SHEET_SCRIPT = """
   // still closer to peek ("drag up for more"), down once past it ("drag
   // down to collapse"). 160px sits well below every snap point but peek,
   // so it flips early rather than only right at the very top.
-  function updateTab(el) {
+  function updateTab(el, target) {
+    var height = target || el.offsetHeight;
     var tab = el.querySelector && el.querySelector('[data-sheet-tab]');
     if (!tab) return;
     var chevron = tab.querySelector('[data-chevron]');
     if (!chevron) return;
-    chevron.style.transform = el.offsetHeight > 160 ? 'rotate(180deg)' : 'rotate(0deg)';
+    var pts = snapPoints();
+    var handle = tab.closest('[role=slider]');
+    if (handle) handle.setAttribute('aria-valuenow', pts.indexOf(nearest(height, pts)) + 1);
+    chevron.style.transform = height > 160 ? 'rotate(180deg)' : 'rotate(0deg)';
   }
 
   // Exposed so a Python event (selecting a property) can ask the sheet to
@@ -227,7 +233,8 @@ _SHEET_SCRIPT = """
   // natural keyboard mapping for a 3-stop control and reuses the same
   // nearest()/settle() the pointer path already has.
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    var toggles = e.key === 'Enter' || e.key === ' ';
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && !toggles) return;
     var active = document.activeElement;
     var handle = active && active.closest &&
       active.closest('[data-drawer-handle][data-snap="snap"]');
@@ -237,13 +244,30 @@ _SHEET_SCRIPT = """
     var pts = snapPoints();
     var idx = pts.indexOf(nearest(drawer.offsetHeight, pts));
     idx = e.key === 'ArrowUp' ? Math.min(pts.length - 1, idx + 1) : Math.max(0, idx - 1);
-    settle(drawer, pts[idx]);
+    settle(drawer, toggles ? tapTarget(drawer.offsetHeight) : pts[idx]);
     e.preventDefault();
   });
 
   // Match the chevron to the sheet's own starting height (it opens at
   // "half", not "peek" — see _mobile_sheet()'s own docstring) rather than
   // waiting for the first drag to set it correctly.
+  // The map's credits and scale stand above whichever panel covers its foot, so they can be
+  // read, and a link reached by the keyboard is never behind it.
+  if (window.ResizeObserver) {
+    var foot = new ResizeObserver(function () {
+      var tall = 0;
+      ['results-drawer', 'mobile-sheet'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) tall = Math.max(tall, el.offsetHeight);
+      });
+      document.documentElement.style.setProperty('--cs-foot', tall + 'px');
+    });
+    ['results-drawer', 'mobile-sheet'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) foot.observe(el);
+    });
+  }
+
   var initial = document.getElementById('mobile-sheet');
   if (initial) updateTab(initial);
 })();
@@ -285,8 +309,9 @@ def _drag_handle(*, drawer_id: str, handle_id: str, snap: bool) -> rx.Component:
         },
         tab_index=0 if snap else None,
         role="slider" if snap else None,
+        aria_valuemin=1 if snap else None, aria_valuemax=3 if snap else None,
+        aria_valuenow=2 if snap else None, aria_orientation="vertical" if snap else None,
         aria_label=AppState.tr["sheet_handle_aria"] if snap else None,
-        outline="none",
         display="flex", justify_content="center", align_items="center",
         width="100%", height="30px" if snap else "14px",
         cursor="ns-resize", flex_shrink="0", padding_top="4px" if snap else "0",
@@ -368,7 +393,7 @@ def _layers_panel() -> rx.Component:
     return section(
         AppState.tr["layers_title"],
         rx.select(
-            list(ALL_BASEMAPS.keys()),
+            list(ALL_BASEMAPS.keys()), custom_attrs={"aria-label": AppState.tr["layers_basemap"]},
             value=AppState.basemap,
             on_change=AppState.set_basemap,
             # size="2", not "1": at "1" (Radix's smallest control height)
@@ -398,16 +423,12 @@ def _layers_panel() -> rx.Component:
             rx.text(AppState.tr["layers_spot_hint"], size="1", color=MUTED),
         ),
         rx.hstack(
-            rx.switch(checked=AppState.show_car_layer,
-                      on_change=AppState.toggle_car_layer, size="1"),
-            rx.text(AppState.tr["layers_car_wms"], size="1"),
+            labelled_switch(AppState.tr["layers_car_wms"], checked=AppState.show_car_layer, on_change=AppState.toggle_car_layer),
             _info_icon(AppState.tr["layers_car_wms_note"]),
             spacing="2", align="center",
         ),
         rx.hstack(
-            rx.switch(checked=AppState.show_biomes,
-                      on_change=AppState.toggle_biomes, size="1"),
-            rx.text(AppState.tr["layers_biomes"], size="1"),
+            labelled_switch(AppState.tr["layers_biomes"], checked=AppState.show_biomes, on_change=AppState.toggle_biomes),
             _info_icon(AppState.tr["layers_biomes_note"]),
             spacing="2", align="center",
         ),
@@ -418,17 +439,13 @@ def _layers_panel() -> rx.Component:
         # — so the note does not have to.
         rx.hstack(
             _layer_swatch(TERRITORY_COLORS["indigena"]),
-            rx.switch(checked=AppState.show_terras_indigenas,
-                      on_change=AppState.toggle_terras_indigenas, size="1"),
-            rx.text(AppState.tr["layers_terras_indigenas"], size="1"),
+            labelled_switch(AppState.tr["layers_terras_indigenas"], checked=AppState.show_terras_indigenas, on_change=AppState.toggle_terras_indigenas),
             _info_icon(AppState.tr["layers_territorios_note"]),
             spacing="2", align="center",
         ),
         rx.hstack(
             _layer_swatch(TERRITORY_COLORS["conservacao"]),
-            rx.switch(checked=AppState.show_unidades_conservacao,
-                      on_change=AppState.toggle_unidades_conservacao, size="1"),
-            rx.text(AppState.tr["layers_unidades_conservacao"], size="1"),
+            labelled_switch(AppState.tr["layers_unidades_conservacao"], checked=AppState.show_unidades_conservacao, on_change=AppState.toggle_unidades_conservacao),
             spacing="2", align="center",
         ),
         # Only offered while at least one of the two is drawn — a switch that
@@ -436,9 +453,7 @@ def _layers_panel() -> rx.Component:
         rx.cond(
             AppState.show_terras_indigenas | AppState.show_unidades_conservacao,
             rx.hstack(
-                rx.switch(checked=AppState.show_territorio_labels,
-                          on_change=AppState.toggle_territorio_labels, size="1"),
-                rx.text(AppState.tr["layers_territorios_labels"], size="1"),
+                labelled_switch(AppState.tr["layers_territorios_labels"], checked=AppState.show_territorio_labels, on_change=AppState.toggle_territorio_labels),
                 spacing="2", align="center", padding_left="calc(10px + var(--space-2))",
             ),
         ),
@@ -461,10 +476,10 @@ def _sidebar() -> rx.Component:
         rx.vstack(
             rx.hstack(
                 rx.spacer(),
-                rx.box(
-                    rx.icon("panel-left-close", size=18),
+                rx.el.button(
+                    rx.icon("panel-left-close", size=18, aria_hidden="true"), type="button", class_name="cs-plain",
                     on_click=AppState.toggle_sidebar,
-                    role="button", cursor="pointer",
+                    cursor="pointer",
                     aria_label=AppState.tr["sidebar_hide_aria"],
                     display="flex", align_items="center",
                     justify_content="center",
@@ -476,6 +491,7 @@ def _sidebar() -> rx.Component:
             ),
             search_panel(),
             candidate_chooser(),
+            checklist_card("side"),
             cadastral_card(),
             municipio_browser(),
             zones_panel(),
@@ -509,10 +525,10 @@ def _sidebar() -> rx.Component:
         # smallest state. Same visual language as the mobile sheet's own
         # tab (_drag_handle()'s snap=True branch) for consistency.
         rx.box(
-            rx.box(
-                rx.icon("chevron-right", size=18, color="white"),
+            rx.el.button(
+                rx.icon("chevron-right", size=18, color="white", aria_hidden="true"), type="button",
                 on_click=AppState.toggle_sidebar,
-                role="button", cursor="pointer",
+                cursor="pointer", border="0",
                 aria_label=AppState.tr["sidebar_show_aria"],
                 display="flex", align_items="center", justify_content="center",
                 width="28px", height="56px",
@@ -564,6 +580,7 @@ def _mobile_sheet() -> rx.Component:
             # visit changes. Mirrors naturametrics' own two-level sidebar
             # (`components/layer_panel.py::_group`/`_all_groups`).
             candidate_chooser(),
+            checklist_card("sheet"),
             rx.accordion.root(
                 rx.accordion.item(
                     rx.accordion.header(
@@ -673,6 +690,7 @@ def _map() -> rx.Component:
             id="camposcope-map",
             center=AppState.center,
             zoom=AppState.zoom,
+            custom_attrs={"role": "region", "aria-label": by_lang(MAP_LABEL, AppState.lang)},
             layers=AppState.map_layers,
             overlays=AppState.map_overlays,
             vectors=AppState.map_vectors,
@@ -742,11 +760,20 @@ def _map() -> rx.Component:
 
 def index() -> rx.Component:
     return rx.vstack(
+        skip_link(AppState.lang),
+        page_language(AppState.lang),
         place_script(),
+        rx.box(
+            rx.cond(AppState.searching, AppState.tr["search_button_busy"],
+                    rx.cond(AppState.imovel["municipio"],
+                            f"{AppState.tr['cadastro_title']}: {AppState.imovel['municipio']} / {AppState.imovel['uf']}", "")),
+            role="status", class_name="cs-sr-only",
+        ),
         header(),
         rx.hstack(
             _sidebar(),
             _map(),
+            role="main", id=MAIN_ID, tab_index=-1,
             width="100%",
             flex="1",
             spacing="0",

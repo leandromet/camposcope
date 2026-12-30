@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import math
 
+import pytest
+
 from camposcope.services import zones
 
 #: A 1° × 1° box would be enormous; this is roughly 1 km square near Vera/MT,
@@ -69,3 +71,18 @@ def test_overlap_is_reported_with_its_share():
     rows = zones.overlap_areas(SQUARE, [("MT-0000000-" + "A" * 32, half)])
     assert len(rows) == 1
     assert 45 < rows[0]["overlap_pct_do_imovel"] < 55
+
+
+@pytest.mark.parametrize("lat,lon", [(2.8, -60.7), (-1.4, -48.01), (-15.8, -48.01), (-30.0, -51.0), (-33.6, -53.4)])
+def test_area_is_the_one_ibge_measures_and_the_ellipsoid_has(lat, lon):
+    """IBGE's own Albers on SIRGAS 2000 (Áreas Territoriais 2024, Apêndice B), from Roraima to Chuí."""
+    from pyproj import CRS, Geod
+    from shapely.geometry import shape
+
+    ibge = CRS.from_proj4("+proj=aea +lat_0=-12 +lon_0=-54 +lat_1=-2 +lat_2=-22 +x_0=5000000 "
+                          "+y_0=10000000 +ellps=GRS80 +units=m +no_defs")
+    square = zones.synthetic_square_geojson(lat, lon, 100.0)
+    ours = zones.area_ha(square)
+    assert math.isclose(ours, zones._reproject(shape(square), zones.WGS84, ibge).area / 1e4, rel_tol=1e-9)
+    true = abs(Geod(ellps="GRS80").geometry_area_perimeter(shape(square))[0]) / 1e4
+    assert math.isclose(ours, true, rel_tol=1e-6)

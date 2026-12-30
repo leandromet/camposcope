@@ -106,6 +106,8 @@ class LinkMixin(rx.State, mixin=True):
         events = [self.__class__.write_address]
         if not self.history_rows and not self.history_running:
             events.append(self.__class__.run_history)
+        if self.imovel.get("cod_imovel") and not self.overlaps_checked:     # a drawn square has no code
+            events.append(self.__class__.load_overlaps)
         return events
 
     def _forget_property(self) -> None:

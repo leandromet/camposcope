@@ -22,7 +22,7 @@ def _year_select(value, on_change, label) -> rx.Component:
     years = [str(y) for y in mb.MAPBIOMAS_YEARS]
     return rx.vstack(
         rx.text(label, size="1", color=MUTED),
-        rx.select(years, value=value.to_string(), on_change=on_change, size="1"),
+        rx.select(years, custom_attrs={"aria-label": label}, value=value.to_string(), on_change=on_change, size="1"),
         spacing="1", align_items="start",
     )
 

@@ -25,6 +25,9 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- search panel ----------------------------------------------------- #
     "search_title": "Search",
+    "search_clear": "Clear the search",
+    "chart_aria": "Chart. The main numbers are in the table on this tab.",
+    "language_label": "Language",
     "search_placeholder": "CAR code, CEP, address, coordinate, municipality…",
     "search_read_as": "read as:",
     "search_button": "Search",
@@ -180,7 +183,7 @@ TRANSLATIONS_EN: dict[str, str] = {
     "cadastro_sobreposicoes": "Overlaps with other registrations",
     "cadastro_details_toggle": "Registration details",
     "zonas_title": "Zones",
-    "zonas_note": "Rings measured outward from the property's boundary, not from a centroid.",
+    "zonas_note": "Rings measured outward from the property's boundary, not from its middle.",
 
     # --- synthetic 500 ha fallback card -------------------------------- #
     "square_title": "Analysis area",
@@ -428,6 +431,7 @@ TRANSLATIONS_EN: dict[str, str] = {
     # --- on-map legend -------------------------------------------------------- #
     "legend_mapbiomas": "MapBiomas",
     "legend_title": "Legend",
+    "legend_layer_switch": "Show the layer on the map",
     "legend_collapse_aria": "Collapse the legend",
     "legend_expand_aria": "Expand the legend",
     "legend_mapbiomas_palette": "Colours: official MapBiomas palette",
@@ -459,6 +463,7 @@ TRANSLATIONS_EN: dict[str, str] = {
 
     # --- layers panel --------------------------------------------------------- #
     "layers_title": "Layers",
+    "layers_basemap": "Background image of the map",
     "layers_loading": "Loading layer…",
     "layers_spot_hint": "Coverage and date check: Forest tab.",
     "layers_car_wms": "CAR properties (WMS)",

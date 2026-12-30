@@ -36,7 +36,7 @@ def validacao_tab() -> rx.Component:
         rx.hstack(
             rx.text(S.tr["validacao_ano"], size="1", color=MUTED),
             rx.select(
-                [str(y) for y in COMPARABLE_YEARS],
+                [str(y) for y in COMPARABLE_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
                 value=S.validation_year.to_string(),
                 on_change=S.set_validation_year, size="1",
             ),

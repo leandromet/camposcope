@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ...components.accessible import scrollable
 from ..state import CanadaState as S
 
 ACCENT = "jade"
@@ -38,6 +39,7 @@ def split_panel(chart: rx.Component, table: rx.Component,
         # one here on top of the table's own, which breaks touch-drag
         # scrolling on a phone.
         rx.box(table, flex="1", min_width="0", overflow="auto",
+              **scrollable(S.tr["see_numbers"]),
               max_height="300px",
               style={"WebkitOverflowScrolling": "touch",
                      "touchAction": "pan-x pan-y"}),
@@ -86,7 +88,7 @@ def _info_icon(text) -> rx.Component:
 
 
 def section(title: str, *children, info=None, **props) -> rx.Component:
-    header = rx.text(title, size="1", weight="bold", color=MUTED,
+    header = rx.heading(title, as_="h2", size="1", weight="bold", color=MUTED,
                      letter_spacing="0.08em", text_transform="uppercase")
     return rx.vstack(
         rx.hstack(header, _info_icon(info), spacing="1", align="center")
@@ -122,24 +124,22 @@ def header() -> rx.Component:
             # than shown broken.
             rx.heading(S.tr["app_name"], size="4", weight="bold",
                       white_space="nowrap", overflow="hidden",
-                      text_overflow="ellipsis", min_width="0",
-                      display=["none", "none", "block", "block"]),
+                      text_overflow="ellipsis", min_width="0", class_name="cs-title"),
             spacing="2", align="center", min_width="0", overflow="hidden",
-            flex_shrink="1",
+            flex_shrink="1", position="relative",
         ),
         rx.spacer(),
         suite_links("camposcope", region="canada", language=S.language,
                     accent=ACCENT),
-        rx.link(
-            rx.button(
+        rx.button(
+            rx.link(
                 # On a phone the two letters stand for the name; aria-label keeps it whole.
                 rx.text("BR", display=["inline", "inline", "none", "none"], aria_hidden="true"),
                 rx.text(S.tr["go_to_brazil"],
                         display=["none", "none", "block", "block"]),
-                size="1", variant="soft", color_scheme="gray",
-                aria_label=S.tr["go_to_brazil"],
+                href=S.brazil_href, aria_label=S.tr["go_to_brazil"], underline="none",
             ),
-            href=S.brazil_href,
+            as_child=True, size="1", variant="soft", color_scheme="gray",
         ),
         header_actions(),
         rx.segmented_control.root(
@@ -149,5 +149,5 @@ def header() -> rx.Component:
             aria_label=S.tr["language_label"],
         ),
         width="100%", padding_x="4", padding_y="2", border_bottom=BORDER,
-        align="center", background="var(--color-panel)",
+        align="center", background="var(--color-panel)", role="banner",
     )

@@ -9,6 +9,7 @@ Constraint **C2**: every geometry here is a plain GeoJSON dict.
 
 from __future__ import annotations
 
+import asyncio
 import logging
 from typing import Any, Dict, List
 
@@ -164,17 +165,20 @@ class ZonesMixin(rx.State, mixin=True):
             code = self.imovel.get("cod_imovel", "")
             uf = self.imovel.get("uf", "")
             geojson = plain(self.imovel_geojson)
-        if not (code and uf and geojson):
-            return
+            if not (code and uf and geojson):
+                return
+            self.overlaps_error = ""        # asking (again): the card says so
 
         try:
-            rows = lookup_overlaps(code, geojson)
+            rows = await asyncio.to_thread(lookup_overlaps, code, geojson)
         except Exception as exc:
             logger.warning("overlap lookup failed: %s", exc)
             async with self:
+                if self.imovel.get("cod_imovel", "") != code:
+                    return
                 self.overlaps = []
                 self.overlaps_checked = False
-                self.overlaps_error = str(exc)[:200]
+                self.overlaps_error = str(exc)[:200] or type(exc).__name__
             return
 
         async with self:

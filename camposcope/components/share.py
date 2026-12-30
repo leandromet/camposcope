@@ -46,6 +46,6 @@ def share_button(selected, identified, language, accent: str, *, clear, clear_la
             # Side by side they would reach the legend on a phone.
             direction=rx.breakpoints(initial="column", md="row"), gap="6px", align="start",
             # Beside Leaflet's own column of buttons, below the legend (900) when that is open.
-            position="absolute", top="12px", left="54px", z_index="890",
+            position="absolute", top="12px", left="54px", z_index="890", class_name="cs-share",
         ),
     )

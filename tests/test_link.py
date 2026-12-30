@@ -100,10 +100,13 @@ def test_a_malformed_code_beside_a_good_place_still_opens_the_place():
 
 def test_reload_keeps_the_property_and_its_results():
     held = {"imovel": {"kind": "imovel", "cod_imovel": CAR}, "address_point": [-12.5, -55.7]}
-    _, events = _brazil(f"car={CAR}", history_rows=[{"a": 1}], **held)
+    _, events = _brazil(f"car={CAR}", history_rows=[{"a": 1}], overlaps_checked=True, **held)
     assert events == ["write_address"]
-    _, events = _brazil(f"car={CAR}", **held)
+    _, events = _brazil(f"car={CAR}", overlaps_checked=True, **held)
     assert events == ["write_address", "run_history"]
+    # The neighbours are asked for again when the last answer never came.
+    _, events = _brazil(f"car={CAR}", history_rows=[{"a": 1}], overlaps_checked=False, **held)
+    assert events == ["write_address", "load_overlaps"]
 
 
 def test_a_place_does_not_open_on_the_previous_property():

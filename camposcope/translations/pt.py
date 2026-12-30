@@ -27,6 +27,9 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- search panel (components/search.py) ---------------------------- #
     "search_title": "Busca",
+    "search_clear": "Limpar a busca",
+    "chart_aria": "Gráfico. Os números principais estão na tabela desta aba.",
+    "language_label": "Idioma",
     "search_placeholder": "código CAR, CEP, endereço, coordenada, município…",
     "search_read_as": "lido como:",
     "search_button": "Buscar",
@@ -167,7 +170,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     "cadastro_codigo": "Código",
     "cadastro_municipio": "Município",
     "cadastro_area_declarada": "Área declarada",
-    "cadastro_area_calculada": "Área calculada (geometria)",
+    "cadastro_area_calculada": "Área do desenho no mapa",
     "cadastro_area_disagreement_prefix": (
         "A área declarada e a área da geometria diferem em"
     ),
@@ -182,7 +185,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     "cadastro_sobreposicoes": "Sobreposições com outros registros",
     "cadastro_details_toggle": "Detalhes do cadastro",
     "zonas_title": "Zonas",
-    "zonas_note": "Anéis medidos a partir do limite do imóvel, não do centroide.",
+    "zonas_note": "Anéis medidos a partir da divisa do imóvel, não do meio dele.",
 
     # --- synthetic 500 ha fallback card (components/cadastro.py) -------- #
     "square_title": "Área de análise",
@@ -447,6 +450,7 @@ TRANSLATIONS_PT: dict[str, str] = {
     # --- on-map legend (components/map_legend.py) -------------------------- #
     "legend_mapbiomas": "MapBiomas",
     "legend_title": "Legenda",
+    "legend_layer_switch": "Mostrar a camada no mapa",
     "legend_collapse_aria": "Recolher a legenda",
     "legend_expand_aria": "Expandir a legenda",
     "legend_mapbiomas_palette": "Cores: paleta oficial MapBiomas",
@@ -478,6 +482,7 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- layers panel (pages/index.py) -------------------------------------- #
     "layers_title": "Camadas",
+    "layers_basemap": "Imagem de fundo do mapa",
     "layers_loading": "Carregando camada…",
     "layers_spot_hint": "Verificação de cobertura e datas: aba Floresta.",
     "layers_car_wms": "Imóveis do CAR (WMS)",

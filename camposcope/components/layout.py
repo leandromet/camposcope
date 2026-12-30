@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import reflex as rx
 
+from .accessible import scrollable
+
 ACCENT = "grass"
 
 #: Zone colours. The property is the only saturated thing on the map; rings fade
@@ -48,6 +50,8 @@ def split_panel(chart: rx.Component, table: rx.Component,
     that stylesheet: what is wrong here is height, and only a media query
     can ask about it.
     """
+    from ..state import AppState
+
     return rx.flex(
         rx.box(chart, width=["100%", "100%", chart_width], flex_shrink="0",
                class_name="cs-split-chart"),
@@ -61,6 +65,7 @@ def split_panel(chart: rx.Component, table: rx.Component,
         # phones (confirmed: only vertical scroll worked, mouse-drag on a
         # real scrollbar was never tested since phones don't have one).
         rx.box(table, flex="1", min_width="0", overflow="auto",
+              **scrollable(AppState.tr["see_numbers"]),
               max_height="300px",
               style={"WebkitOverflowScrolling": "touch",
                      "touchAction": "pan-x pan-y"}),
@@ -128,7 +133,7 @@ def section(title: str, *children, info=None, **props) -> rx.Component:
     the same ``_section(..., info=...)`` convention naturametrics uses, so
     an explanatory note that used to sit as its own line of gray text no
     longer counts against how much of the block is visible at a glance."""
-    header = rx.text(title, size="1", weight="bold", color=MUTED,
+    header = rx.heading(title, as_="h2", size="1", weight="bold", color=MUTED,
                      letter_spacing="0.08em", text_transform="uppercase")
     return rx.vstack(
         rx.hstack(header, _info_icon(info), spacing="1", align="center")
@@ -172,25 +177,23 @@ def header() -> rx.Component:
             # app next to a URL bar that says which one this is.
             rx.heading(AppState.tr["app_name"], size="4", weight="bold",
                       white_space="nowrap", overflow="hidden",
-                      text_overflow="ellipsis", min_width="0",
-                      display=["none", "none", "block", "block"]),
+                      text_overflow="ellipsis", min_width="0", class_name="cs-title"),
             spacing="2",
             align="center",
-            min_width="0", overflow="hidden", flex_shrink="1",
+            min_width="0", overflow="hidden", flex_shrink="1", position="relative",
         ),
         rx.spacer(),
         suite_links("camposcope", region="brazil", language=AppState.lang,
                     accent=ACCENT),
-        rx.link(
-            rx.button(
+        rx.button(
+            rx.link(
                 # On a phone the two letters stand for the name; aria-label keeps it whole.
                 rx.text("CA", display=["inline", "inline", "none", "none"], aria_hidden="true"),
                 rx.text(AppState.tr["go_to_canada"],
                         display=["none", "none", "block", "block"]),
-                size="1", variant="soft", color_scheme="gray",
-                aria_label=AppState.tr["go_to_canada"],
+                href=AppState.canada_href, aria_label=AppState.tr["go_to_canada"], underline="none",
             ),
-            href=AppState.canada_href,
+            as_child=True, size="1", variant="soft", color_scheme="gray",
         ),
         export_dialog(),
         como_usar_dialog(),
@@ -200,6 +203,7 @@ def header() -> rx.Component:
             rx.segmented_control.item("🇨🇦 EN", value="en"),
             value=AppState.lang,
             on_change=AppState.set_lang,
+            aria_label=AppState.tr["language_label"],
             size="1",
         ),
         width="100%",
@@ -207,5 +211,5 @@ def header() -> rx.Component:
         padding_y="2",
         border_bottom=BORDER,
         align="center",
-        background="var(--color-panel)",
+        background="var(--color-panel)", role="banner",
     )

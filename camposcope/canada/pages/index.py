@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ...components.accessible import MAP_LABEL, MAIN_ID, by_lang, labelled_switch, page_language, skip_link
 from ...components.map.leaflet_map import leaflet_map
 from ...components.place_link import place_script
 from ...components.quickstart import quickstart_card
@@ -62,18 +63,22 @@ _SHEET_SCRIPT = """
     el.style.height = target + 'px';
     el.style.maxHeight = target + 'px';
     window.setTimeout(function () { el.style.transition = ''; }, 220);
-    updateTab(el);
+    updateTab(el, target);   // the height it is going to, not the one it is leaving
   }
 
   // The mobile sheet's handle is a coloured tab with a chevron, not the
   // plain bar the desktop drawer keeps — see _drag_handle()'s snap=True
   // branch. The chevron flips to point the way dragging would go.
-  function updateTab(el) {
+  function updateTab(el, target) {
+    var height = target || el.offsetHeight;
     var tab = el.querySelector && el.querySelector('[data-sheet-tab]');
     if (!tab) return;
     var chevron = tab.querySelector('[data-chevron]');
     if (!chevron) return;
-    chevron.style.transform = el.offsetHeight > 160 ? 'rotate(180deg)' : 'rotate(0deg)';
+    var pts = snapPoints();
+    var handle = tab.closest('[role=slider]');
+    if (handle) handle.setAttribute('aria-valuenow', pts.indexOf(nearest(height, pts)) + 1);
+    chevron.style.transform = height > 160 ? 'rotate(180deg)' : 'rotate(0deg)';
   }
 
   window.__caSheetSnapTo = function (name) {
@@ -158,7 +163,8 @@ _SHEET_SCRIPT = """
   document.addEventListener('pointercancel', end);
 
   document.addEventListener('keydown', function (e) {
-    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+    var toggles = e.key === 'Enter' || e.key === ' ';
+    if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown' && !toggles) return;
     var active = document.activeElement;
     var handle = active && active.closest &&
       active.closest('[data-drawer-handle][data-snap="snap"]');
@@ -168,9 +174,26 @@ _SHEET_SCRIPT = """
     var pts = snapPoints();
     var idx = pts.indexOf(nearest(drawer.offsetHeight, pts));
     idx = e.key === 'ArrowUp' ? Math.min(pts.length - 1, idx + 1) : Math.max(0, idx - 1);
-    settle(drawer, pts[idx]);
+    settle(drawer, toggles ? tapTarget(drawer.offsetHeight) : pts[idx]);
     e.preventDefault();
   });
+
+  // The map's credits and scale stand above whichever panel covers its foot, so they can be
+  // read, and a link reached by the keyboard is never behind it.
+  if (window.ResizeObserver) {
+    var foot = new ResizeObserver(function () {
+      var tall = 0;
+      ['ca-results-drawer', 'ca-mobile-sheet'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) tall = Math.max(tall, el.offsetHeight);
+      });
+      document.documentElement.style.setProperty('--cs-foot', tall + 'px');
+    });
+    ['ca-results-drawer', 'ca-mobile-sheet'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) foot.observe(el);
+    });
+  }
 
   var initial = document.getElementById('ca-mobile-sheet');
   if (initial) updateTab(initial);
@@ -207,8 +230,9 @@ def _drag_handle(*, drawer_id: str, handle_id: str, snap: bool) -> rx.Component:
         },
         tab_index=0 if snap else None,
         role="slider" if snap else None,
+        aria_valuemin=1 if snap else None, aria_valuemax=3 if snap else None,
+        aria_valuenow=2 if snap else None, aria_orientation="vertical" if snap else None,
         aria_label=S.tr["sheet_handle_aria"] if snap else None,
-        outline="none",
         display="flex", justify_content="center", align_items="center",
         width="100%", height="30px" if snap else "14px",
         cursor="ns-resize", flex_shrink="0", padding_top="4px" if snap else "0",
@@ -273,21 +297,17 @@ def _layers_panel() -> rx.Component:
     return section(
         S.tr["layers_title"],
         rx.select(
-            list(ALL_BASEMAPS.keys()), value=S.basemap,
+            list(ALL_BASEMAPS.keys()), custom_attrs={"aria-label": S.tr["layers_title"]}, value=S.basemap,
             on_change=S.set_basemap,
             size="1", width="100%",
         ),
         rx.hstack(
-            rx.switch(checked=S.show_parcel_layer,
-                     on_change=S.toggle_parcel_layer, size="1"),
-            rx.text(S.tr["layers_parcel_wms"], size="1"),
+            labelled_switch(S.tr["layers_parcel_wms"], checked=S.show_parcel_layer, on_change=S.toggle_parcel_layer),
             _info_icon(S.tr["layers_parcel_wms_note"]),
             spacing="2", align="center",
         ),
         rx.hstack(
-            rx.switch(checked=S.show_ecozones, on_change=S.toggle_ecozones,
-                     size="1"),
-            rx.text(S.tr["layers_ecozones"], size="1"),
+            labelled_switch(S.tr["layers_ecozones"], checked=S.show_ecozones, on_change=S.toggle_ecozones),
             _info_icon(S.tr["layers_ecozones_note"]),
             spacing="2", align="center",
         ),
@@ -321,10 +341,10 @@ def _sidebar() -> rx.Component:
         rx.vstack(
             rx.hstack(
                 rx.spacer(),
-                rx.box(
-                    rx.icon("panel-left-close", size=18),
+                rx.el.button(
+                    rx.icon("panel-left-close", size=18, aria_hidden="true"), type="button", class_name="cs-plain",
                     on_click=S.toggle_sidebar,
-                    role="button", cursor="pointer",
+                    cursor="pointer",
                     aria_label=S.tr["sidebar_hide_aria"],
                     display="flex", align_items="center",
                     justify_content="center",
@@ -350,10 +370,10 @@ def _sidebar() -> rx.Component:
         # A coloured tab, not a small grey icon_button — see
         # camposcope/pages/index.py's own version of this fix.
         rx.box(
-            rx.box(
-                rx.icon("chevron-right", size=18, color="white"),
+            rx.el.button(
+                rx.icon("chevron-right", size=18, color="white", aria_hidden="true"), type="button",
                 on_click=S.toggle_sidebar,
-                role="button", cursor="pointer",
+                cursor="pointer", border="0",
                 aria_label=S.tr["sidebar_show_aria"],
                 display="flex", align_items="center", justify_content="center",
                 width="28px", height="56px",
@@ -457,6 +477,7 @@ def _map() -> rx.Component:
             id="camposcope-ca-map",
             center=S.center,
             zoom=S.zoom,
+            custom_attrs={"role": "region", "aria-label": by_lang(MAP_LABEL, S.language)},
             layers=S.map_layers,
             overlays=S.map_overlays,
             vectors=S.map_vectors,
@@ -491,9 +512,11 @@ def _map() -> rx.Component:
 
 def canada_index() -> rx.Component:
     return rx.vstack(
+        skip_link(S.language),
+        page_language(S.language),
         place_script(),
         header(),
-        rx.hstack(_sidebar(), _map(), width="100%", flex="1", spacing="0",
+        rx.hstack(_sidebar(), _map(), role="main", id=MAIN_ID, tab_index=-1, width="100%", flex="1", spacing="0",
                  overflow="hidden"),
         width="100vw", height="100vh", spacing="0", overflow="hidden",
     )

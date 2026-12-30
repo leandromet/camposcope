@@ -17,6 +17,7 @@ from ._analysis import (
     AnalysisMixin, BiomassMixin, FireMixin, ForestChangeMixin, SpotCoverageMixin,
     ValidacaoMixin,
 )
+from ._checklist import ChecklistMixin
 from ._export import ExportMixin
 from ._gbif import GbifMixin
 from ._heat import HeatMixin, HeatViewMixin
@@ -36,7 +37,7 @@ class AppState(SearchMixin, ImovelMixin, ZonesMixin, LayersMixin, AnalysisMixin,
                ForestChangeMixin, BiomassMixin, FireMixin, SpotCoverageMixin,
                ValidacaoMixin, TransitionsMixin, LandscapeMixin, GbifMixin,
                ExportMixin, LinkMixin, SceneMixin, HeatMixin,
-               HeatViewMixin, ShareImageMixin, BrazilShareImageMixin, UIMixin, rx.State):
+               HeatViewMixin, ChecklistMixin, ShareImageMixin, BrazilShareImageMixin, UIMixin, rx.State):
     """Root application state."""
 
     @rx.event

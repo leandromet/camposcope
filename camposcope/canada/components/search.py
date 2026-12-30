@@ -11,6 +11,7 @@ from __future__ import annotations
 import reflex as rx
 
 from ..state import CanadaState as S
+from ...components.accessible import announce, row_button
 from .layout import BORDER, MUTED, section
 
 _ECHO_COLOR = {
@@ -47,6 +48,7 @@ def _search_field() -> rx.Component:
             rx.input(
                 rx.input.slot(rx.icon("search", size=14)),
                 placeholder=S.tr["search_placeholder"],
+                aria_label=S.tr["search_title"], type="search", enter_key_hint="search",
                 value=S.query, on_change=S.set_query,
                 on_key_down=lambda key: rx.cond(
                     key == "Enter", S.submit_search, rx.noop()),
@@ -55,20 +57,21 @@ def _search_field() -> rx.Component:
             rx.cond(
                 S.query,
                 rx.icon_button(
-                    rx.icon("x", size=14), on_click=S.clear_search,
+                    rx.icon("x", size=14), on_click=S.clear_search, aria_label=S.tr["search_clear"],
                     size="2", variant="soft", color_scheme="gray",
                 ),
             ),
             spacing="1", width="100%",
         ),
-        _echo_line(),
+        announce(_echo_line()),
         rx.cond(
             S.can_search_as_place,
-            rx.link(
+            rx.el.button(
                 rx.hstack(rx.icon("map-pin", size=12),
                           rx.text(S.tr["search_as_place"], size="1"),
                           spacing="1", align="center"),
-                on_click=S.search_as_place, cursor="pointer", underline="hover",
+                type="button", class_name="cs-plain", on_click=S.search_as_place,
+                style={"textDecoration": "underline", "minHeight": "24px"},
             ),
         ),
         rx.button(
@@ -82,15 +85,6 @@ def _search_field() -> rx.Component:
     )
 
 
-def _result_row(*children, on_click) -> rx.Component:
-    return rx.box(
-        rx.vstack(*children, spacing="1", align_items="start", width="100%"),
-        on_click=on_click, padding="2", border=BORDER,
-        border_radius="var(--radius-2)", cursor="pointer", width="100%",
-        _hover={"background": "var(--gray-3)"},
-    )
-
-
 def _area_hits() -> rx.Component:
     return rx.cond(
         S.area_hits,
@@ -99,7 +93,7 @@ def _area_hits() -> rx.Component:
                    color=MUTED),
             rx.foreach(
                 S.area_hits,
-                lambda a: _result_row(
+                lambda a: row_button(
                     rx.text(a["short_name"], size="1", weight="medium"),
                     on_click=S.choose_area(a["pmbc_key"]),
                 ),
@@ -136,7 +130,7 @@ def _place_hits() -> rx.Component:
                    color=MUTED),
             rx.foreach(
                 S.place_hits,
-                lambda p, i: _result_row(
+                lambda p, i: row_button(
                     rx.hstack(
                         rx.text(p["title"], size="1", weight="medium"),
                         rx.spacer(),
@@ -163,7 +157,7 @@ def candidate_chooser() -> rx.Component:
             rx.text(S.tr["search_candidates_note"], size="1", weight="medium"),
             rx.foreach(
                 S.candidates,
-                lambda c: _result_row(
+                lambda c: row_button(
                     rx.text(c["identifier"], size="1", font_family="monospace",
                            style={"overflowWrap": "anywhere"}),
                     rx.hstack(
@@ -189,16 +183,16 @@ def search_panel() -> rx.Component:
         S.tr["search_title"],
         _search_field(),
         rx.text(S.bc_only_note, size="1", color=MUTED),
-        rx.cond(
+        announce(rx.cond(
             S.search_error,
             rx.callout(S.search_error, icon="triangle-alert",
                       color_scheme="amber", size="1"),
-        ),
-        rx.cond(
+        ), urgent=True),
+        announce(rx.cond(
             S.parcel_error,
             rx.callout(S.parcel_error, icon="triangle-alert",
                       color_scheme="amber", size="1"),
-        ),
+        ), urgent=True),
         _area_hits(),
         _place_hits(),
     )

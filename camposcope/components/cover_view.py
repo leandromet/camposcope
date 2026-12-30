@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import reflex as rx
 
+from .accessible import scrollable
+
 from .layout import BORDER, MUTED, PROPERTY_COLOR
 
 
@@ -89,7 +91,7 @@ def then_and_now(S, chart_box, wrap_id: str, filename: str) -> rx.Component:
                         font_size="var(--font-size-1)", width="100%", max_width="640px",
                         style={"borderCollapse": "collapse"},
                     ),
-                    overflow_x="auto", width="100%",
+                    overflow_x="auto", width="100%", **scrollable(S.tr["see_numbers"]),
                 ),
                 width="100%",
             ),

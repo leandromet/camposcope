@@ -135,9 +135,19 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
           const sync = () => {
             const isFull = document.fullscreenElement === el;
             link.innerHTML = isFull ? ICON_COMPRESS : ICON_EXPAND;
-            link.title = isFull ? "Exit fullscreen" : "Fullscreen";
+            const pt = !document.documentElement.lang.startsWith("en");
+            const words = pt ? ["Tela cheia", "Sair da tela cheia", "Aproximar", "Afastar"]
+                             : ["Fullscreen", "Exit fullscreen", "Zoom in", "Zoom out"];
+            const name = (a, text) => { if (a) { a.title = text; a.setAttribute("aria-label", text); } };
+            name(link, words[isFull ? 1 : 0]);
+            name(el.querySelector(".leaflet-control-zoom-in"), words[2]);
+            name(el.querySelector(".leaflet-control-zoom-out"), words[3]);
           };
           sync();
+          // The buttons are named in the language of the page, also after it is changed.
+          const langs = new MutationObserver(sync);
+          langs.observe(document.documentElement, {attributes: true, attributeFilter: ["lang"]});
+          map.on("unload", () => langs.disconnect());
           document.addEventListener("fullscreenchange", () => {
             sync();
             // The container's own pixel size changes on the fullscreen

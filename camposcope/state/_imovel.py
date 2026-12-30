@@ -10,6 +10,7 @@ The fields are carried and displayed verbatim.
 
 from __future__ import annotations
 
+import asyncio
 import copy
 import logging
 from typing import Any, Dict, List
@@ -50,6 +51,7 @@ PROPERTY_RESULT_DEFAULTS: Dict[str, Any] = {
     "scene_view": "", "scene_running": False, "scene_note": "", "scene_old": {}, "scene_new": {},
     "scene_specs": {}, "_scene_area": "",
     "heat_running": False, "heat_failed": False, "heat_rows": [], "heat_provenance": {},
+    "sheet_busy": False, "sheet_failed": False,
     "share_image_busy": "", "share_image_failed": False, "share_image_named": False,
 }
 
@@ -150,7 +152,7 @@ class ImovelMixin(rx.State, mixin=True):
             self.searching = True
 
         try:
-            record = sicar.by_code(raw)
+            record = await asyncio.to_thread(sicar.by_code, raw)
         except (ValueError, SicarError) as exc:
             async with self:
                 self.searching = False
@@ -169,7 +171,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first property this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
-               self.__class__.write_address,
+               self.__class__.write_address, self.__class__.load_overlaps,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.event(background=True)
@@ -194,7 +196,7 @@ class ImovelMixin(rx.State, mixin=True):
             return
 
         try:
-            found = sicar.at_point(lat, lon, uf)
+            found = await asyncio.to_thread(sicar.at_point, lat, lon, uf)
         except SicarError as exc:
             async with self:
                 self.searching = False
@@ -229,7 +231,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first selection this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
-               self.__class__.write_address,
+               self.__class__.write_address, self.__class__.load_overlaps,
                rx.call_script(
                    "window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
@@ -240,7 +242,7 @@ class ImovelMixin(rx.State, mixin=True):
             self.searching = True
             self.candidates = []
         try:
-            record = sicar.by_code(cod_imovel)
+            record = await asyncio.to_thread(sicar.by_code, cod_imovel)
         except (ValueError, SicarError) as exc:
             async with self:
                 self.searching = False
@@ -258,7 +260,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first property this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
-               self.__class__.write_address,
+               self.__class__.write_address, self.__class__.load_overlaps,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.var
@@ -294,10 +296,9 @@ class ImovelMixin(rx.State, mixin=True):
             return
 
         try:
-            total = sicar.count_in_municipio(uf, int(code))
-            rows = sicar.list_in_municipio(
-                uf, int(code), page=page, page_size=size
-            )
+            total = await asyncio.to_thread(sicar.count_in_municipio, uf, int(code))
+            rows = await asyncio.to_thread(
+                sicar.list_in_municipio, uf, int(code), page=page, page_size=size)
         except (ValueError, SicarError) as exc:
             async with self:
                 self.loading_list = False

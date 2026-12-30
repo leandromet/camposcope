@@ -17,6 +17,7 @@ from ...components import cover_view
 from ...components.heat_view import heat_tab
 from ...components.layout import READABLE
 from .export_widgets import chart_box, table_export_button
+from ...components.accessible import labelled_switch
 from .layout import BORDER, MUTED, split_panel, zone_selector
 from .validacao import validacao_tab
 
@@ -40,7 +41,7 @@ def _cobertura_table() -> rx.Component:
         rx.hstack(
             rx.text(S.tr["cobertura_ano"], size="1", color=MUTED),
             rx.select(
-                [str(y) for y in mb.ACI_YEARS],
+                [str(y) for y in mb.ACI_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
                 value=S.aci_layer_year.to_string(),
                 on_change=S.set_aci_layer_year, size="1",
             ),
@@ -84,9 +85,7 @@ def _cobertura_chart() -> rx.Component:
     return rx.vstack(
         rx.hstack(
             rx.text(S.tr["cobertura_hectares"], size="1", color=MUTED),
-            rx.switch(checked=S.history_normalise,
-                     on_change=S.toggle_history_normalise, size="1"),
-            rx.text(S.tr["cobertura_percentual"], size="1", color=MUTED),
+            labelled_switch(S.tr["cobertura_percentual"], checked=S.history_normalise, on_change=S.toggle_history_normalise, color=MUTED),
             rx.spacer(),
             cover_view.detail_switch(S),
             spacing="2", align="center", wrap="wrap", width="100%",
@@ -155,7 +154,7 @@ def _year_select(value, on_change, label) -> rx.Component:
     years = [str(y) for y in mb.ACI_YEARS]
     return rx.vstack(
         rx.text(label, size="1", color=MUTED),
-        rx.select(years, value=value.to_string(), on_change=on_change, size="1"),
+        rx.select(years, custom_attrs={"aria-label": label}, value=value.to_string(), on_change=on_change, size="1"),
         spacing="1", align_items="start",
     )
 
@@ -578,7 +577,7 @@ def paisagem_tab() -> rx.Component:
         rx.hstack(
             rx.text(S.tr["paisagem_ano"], size="1", color=MUTED),
             rx.select(
-                [str(y) for y in mb.ACI_YEARS],
+                [str(y) for y in mb.ACI_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
                 value=S.landscape_year.to_string(),
                 on_change=S.set_landscape_year, size="1",
             ),

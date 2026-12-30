@@ -22,7 +22,10 @@ def _source_row(name_pt: str, name_en: str, desc_pt: str, desc_en: str,
         rx.hstack(
             rx.text(rx.cond(AppState.lang == "en", name_en, name_pt),
                     size="2", weight="medium"),
-            rx.link(rx.icon("external-link", size=12), href=url, is_external=True),
+            rx.link(rx.icon("external-link", size=14, aria_hidden="true"), href=url, is_external=True,
+                    aria_label=rx.cond(AppState.lang == "en", f"{name_en}, opens in another tab",
+                                       f"{name_pt}, abre em outra aba"),
+                    padding="5px"),
             spacing="1", align="center",
         ),
         rx.text(rx.cond(AppState.lang == "en", desc_en, desc_pt),
@@ -39,6 +42,7 @@ def cite_dialog() -> rx.Component:
                 rx.text(rx.cond(AppState.lang == "en", "Cite", "Como citar"),
                         display=["none", "none", "block", "block"]),
                 size="1", variant="soft", color_scheme="gray",
+                aria_label=rx.cond(AppState.lang == "en", "Cite", "Como citar"),
             )
         ),
         rx.dialog.content(

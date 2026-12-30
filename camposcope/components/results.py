@@ -17,6 +17,7 @@ from . import cover_view
 from .export_widgets import chart_box, table_export_button
 from .fogo import fogo_tab
 from .heat_view import heat_tab
+from .accessible import labelled_switch
 from .layout import BORDER, MUTED, READABLE, split_panel, zone_selector
 from .sankey import transitions_tab
 from .validacao import validacao_tab
@@ -43,7 +44,7 @@ def _cobertura_table() -> rx.Component:
         rx.hstack(
             rx.text(AppState.tr["cobertura_ano"], size="1", color=MUTED),
             rx.select(
-                [str(y) for y in mb.MAPBIOMAS_YEARS],
+                [str(y) for y in mb.MAPBIOMAS_YEARS], custom_attrs={"aria-label": AppState.tr["cobertura_ano"]},
                 value=AppState.mapbiomas_layer_year.to_string(),
                 on_change=AppState.set_mapbiomas_layer_year,
                 size="1",
@@ -94,9 +95,7 @@ def _cobertura_chart() -> rx.Component:
     return rx.vstack(
         rx.hstack(
             rx.text(AppState.tr["cobertura_hectares"], size="1", color=MUTED),
-            rx.switch(checked=AppState.history_normalise,
-                     on_change=AppState.toggle_history_normalise, size="1"),
-            rx.text(AppState.tr["cobertura_percentual"], size="1", color=MUTED),
+            labelled_switch(AppState.tr["cobertura_percentual"], checked=AppState.history_normalise, on_change=AppState.toggle_history_normalise, color=MUTED),
             rx.spacer(),
             cover_view.detail_switch(AppState),
             spacing="2", align="center", wrap="wrap", width="100%",
@@ -483,7 +482,7 @@ def paisagem_tab() -> rx.Component:
         rx.hstack(
             rx.text(AppState.tr["paisagem_ano"], size="1", color=MUTED),
             rx.select(
-                [str(y) for y in mb.MAPBIOMAS_YEARS],
+                [str(y) for y in mb.MAPBIOMAS_YEARS], custom_attrs={"aria-label": AppState.tr["cobertura_ano"]},
                 value=AppState.landscape_year.to_string(),
                 on_change=AppState.set_landscape_year,
                 size="1",

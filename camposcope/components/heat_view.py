@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import reflex as rx
 
+from .accessible import scrollable
+
 from .layout import BORDER, MUTED, PROPERTY_COLOR
 
 
@@ -28,7 +30,7 @@ def _table(S) -> rx.Component:
                 font_size="var(--font-size-1)", width="100%", max_width="560px",
                 style={"borderCollapse": "collapse"},
             ),
-            overflow_x="auto", width="100%",
+            overflow_x="auto", width="100%", **scrollable(S.tr["see_numbers"]),
         ),
         width="100%",
     )

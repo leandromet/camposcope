@@ -38,6 +38,11 @@ WGS84 = CRS.from_epsg(4326)
 #: Equal-area, continental. Areas are computed here and nowhere else — a
 #: property area that disagrees with the cadastre because of a projection
 #: shortcut is exactly the error Camposcope cannot afford (doc/06 §2).
+#: This is the Albers projection IBGE itself measures areas in, on SIRGAS 2000 (GRS80): "Malha
+#: Municipal Digital e Áreas Territoriais 2024, Notas metodológicas 01/2025", Apêndice B. IBGE also
+#: shifts the origin (5 000 000, 10 000 000), which moves coordinates and changes no area.
+#: UTM is not used for areas: it keeps shapes, not areas, and is off by -0.08 % on a zone's central
+#: meridian to about +0.2 % at its edge near the Equator.
 BRAZIL_EQUAL_AREA = CRS.from_proj4(
     "+proj=aea +lat_1=-2 +lat_2=-22 +lat_0=-12 +lon_0=-54 "
     "+x_0=0 +y_0=0 +ellps=GRS80 +units=m +no_defs"
@@ -300,8 +305,25 @@ def overlap_areas(
     return rows
 
 
+def overlap_shape(property_geojson: Dict[str, Any],
+                  others: Sequence[Dict[str, Any]]) -> Dict[str, Any]:
+    """The part of this property that any of ``others`` covers, for drawing; empty when none does.
+    Polygons only: a shared border leaves lines, which are not an overlap."""
+    from shapely.ops import unary_union
+
+    def sound(geojson):
+        geom = shape(geojson)
+        return geom if geom.is_valid else geom.buffer(0)
+
+    base = sound(property_geojson)
+    met = unary_union([base.intersection(sound(o)) for o in others if o])
+    parts = [g for g in getattr(met, "geoms", [met]) if g.geom_type in ("Polygon", "MultiPolygon")
+             and not g.is_empty]
+    return mapping(unary_union(parts)) if parts else {}
+
+
 __all__ = [
     "Zone", "AreaCheck",
-    "build_zones", "area_ha", "check_area", "overlap_areas",
+    "build_zones", "area_ha", "check_area", "overlap_areas", "overlap_shape",
     "synthetic_square_geojson",
 ]

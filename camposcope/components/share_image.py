@@ -26,7 +26,7 @@ def share_image_block(S, language, identified) -> rx.Component:
                 identified,
                 rx.vstack(
                     rx.el.label(
-                        rx.checkbox(checked=S.share_image_named, on_change=S.set_share_image_named,
+                        rx.checkbox(aria_label=S.tr["share_image_named"], checked=S.share_image_named, on_change=S.set_share_image_named,
                                     disabled=S.share_image_busy != "", size="2"),
                         rx.text(S.tr["share_image_named"], size="2", as_="span"),
                         display="flex", gap="8px", align_items="center", cursor="pointer",

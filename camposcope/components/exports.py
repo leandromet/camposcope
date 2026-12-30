@@ -19,16 +19,16 @@ from .share_image import share_image_block
 
 
 def _check(label: str, detail: str, checked, on_change) -> rx.Component:
-    return rx.hstack(
-        rx.checkbox(checked=checked, on_change=on_change, size="2",
+    return rx.el.label(
+        rx.checkbox(aria_label=label, checked=checked, on_change=on_change, size="2",
                     color_scheme="grass", margin_top="2px"),
         rx.vstack(
-            rx.text(label, size="2", weight="medium"),
-            rx.text(detail, size="1", color="var(--gray-11)",
+            rx.text(label, size="2", weight="medium", as_="span"),
+            rx.text(detail, size="1", as_="span", color="var(--gray-11)",
                     style={"lineHeight": "1.35"}),
             spacing="0", align_items="start",
         ),
-        spacing="3", align_items="start", width="100%",
+        style={"display": "flex", "gap": "12px", "alignItems": "flex-start", "width": "100%", "cursor": "pointer"},
     )
 
 

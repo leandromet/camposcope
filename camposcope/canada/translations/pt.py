@@ -46,6 +46,8 @@ TRANSLATIONS_PT: dict[str, str] = {
 
     # --- search panel ------------------------------------------------------ #
     "search_title": "Busca",
+    "search_clear": "Limpar a busca",
+    "chart_aria": "Gráfico. Os números principais estão na tabela desta aba.",
     "search_placeholder": "endereço, código postal, PID, coordenada, município…",
     "search_read_as": "lido como:",
     "search_button": "Buscar",

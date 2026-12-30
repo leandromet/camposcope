@@ -179,3 +179,17 @@ Naturametrics' app entry, along with the comment explaining why.
 - **Ground heat** (`services/heat.py`): surface temperature, never air temperature. Cells on the boundary are left out, so a property with no 1 km cell inside it shows its surroundings only. In the report and the workbook once computed.
 - **Share image** (`services/share_image.py`, drawn by `report_kit/share.py`): by default it names no property: no code, coordinates, hectares, outline or exact link, in the picture, the file name or the metadata. Its map is the region, 15 km wide in 150 m cells on a 5 km grid, with nothing marked. The code, outline and link are a choice, off by default and off again for each new property. In Canada only the province is given.
 - **Statistics** (`analytics.py`): the code and place of a property are blanked in whatever the Google tag sends.
+
+## What to check in the record
+
+- The card (`services/checklist.py`, `components/checklist.py`) reads the public record and the outline and lists points to look at: neighbours over the outline, size, status, stage, last change, fiscal modules. It quotes `condicao` as SICAR gives it, uses no traffic-light colours and gives no verdict. Each point says what a person can do next.
+- The sheet (`services/sheet.py`) is the same list on one A4 page, with the map, boxes to tick, how to correct the record and a link back.
+- Overlaps are asked for as soon as a property is chosen, one request more than before. When SICAR does not answer, the card says so and offers to ask again.
+
+## Accessibility
+
+The target is WCAG 2.2 level AA. The rules are in `components/accessible.py`; `tests/test_accessible.py` keeps them.
+
+- Everything a mouse does, the keyboard does: results are buttons, the phone sheet takes arrows, Enter and Space, and the map is never the only way to choose a property.
+- Files shared with the other platforms are not edited here; their contrast and focus are set by the CSS in `accessible.py`.
+- Checked on 2026-12-30 with axe in 16 states (Brazil, Canada, walkthrough; 1366, 390 and 320 px), a keyboard walk-through and wider text spacing. Not checked: a real screen reader, and people who use one.

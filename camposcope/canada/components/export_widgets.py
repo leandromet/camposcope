@@ -61,12 +61,15 @@ def chart_box(figure, wrap_id: str, filename: str, height, width: str = "100%",
     # that's also an auto-overflow container just grows to fit instead of
     # clipping — which is what made every chart render far taller than
     # intended once the tick-rotation fix reserved more margin.
+    from ..state import CanadaState as S
+
     return rx.box(
         rx.box(
             rx.plotly(data=figure, config=PLOTLY_CONFIG, width="100%",
                      height=height),
             height=height,
             overflow_x="auto",
+            role="img", tab_index=0, aria_label=S.tr["chart_aria"],
             style={"WebkitOverflowScrolling": "touch", "touchAction": "pan-x"},
         ),
         rx.hstack(

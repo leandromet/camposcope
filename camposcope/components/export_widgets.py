@@ -104,12 +104,15 @@ def chart_box(figure, wrap_id: str, filename: str, height, width: str = "100%",
     outer box, so it's never at risk of being clipped along with any
     actual overflow.
     """
+    from ..state import AppState
+
     return rx.box(
         rx.box(
             rx.plotly(data=figure, config=PLOTLY_CONFIG, width="100%",
                      height=height),
             height=height,
             overflow_x="auto",
+            role="img", tab_index=0, aria_label=AppState.tr["chart_aria"],
             style={"WebkitOverflowScrolling": "touch", "touchAction": "pan-x"},
         ),
         rx.hstack(

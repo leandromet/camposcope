@@ -13,6 +13,7 @@ from ..config import aafc as mb
 from ..config import gbif as gbif_cfg
 from ..config.datasets import AGB_YEARS, LANDSAT_RENDERINGS
 from ..config.vlce2 import COMPARABLE_YEARS
+from ...components.accessible import scrollable
 from ..state import CanadaState as S
 from ...components.scenes import scene_controls
 
@@ -39,7 +40,8 @@ def _header(title) -> rx.Component:
         rx.text(title, size="1", weight="bold"),
         rx.spacer(),
         rx.switch(checked=S.analysis_layer_enabled,
-                 on_change=S.toggle_analysis_layer, size="1"),
+                 on_change=S.toggle_analysis_layer, size="1",
+                 aria_label=title if isinstance(title, rx.Var) else S.tr["legend_title"]),
         width="100%", align="center",
     )
 
@@ -49,7 +51,7 @@ def _basemap_section() -> rx.Component:
         rx.hstack(
             rx.text(S.tr["legend_landsat"], size="1", weight="medium"),
             rx.spacer(),
-            rx.switch(checked=S.basemap.contains("landsat"),
+            rx.switch(aria_label=S.tr["legend_landsat"], checked=S.basemap.contains("landsat"),
                      on_change=S.toggle_landsat_basemap, size="1"),
             width="100%", align="center",
         ),
@@ -68,7 +70,7 @@ def _basemap_section() -> rx.Component:
             S.basemap.contains("landsat"),
             rx.vstack(
                 rx.select.root(
-                    rx.select.trigger(width="100%"),
+                    rx.select.trigger(width="100%", custom_attrs={"aria-label": S.tr["legend_landsat"]}),
                     rx.select.content(
                         *[
                             rx.select.item(conf["label_en"], value=key)
@@ -78,7 +80,7 @@ def _basemap_section() -> rx.Component:
                     value=S.basemap, on_change=S.set_basemap, size="1",
                 ),
                 rx.select(
-                    [str(y) for y in range(1984, 2027)],
+                    [str(y) for y in range(1984, 2027)], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
                     value=S.landsat_year.to_string(),
                     on_change=S.set_landsat_year, size="1", width="100%",
                 ),
@@ -109,6 +111,7 @@ def _class_legend_rows(rows: rx.Var) -> rx.Component:
             ),
         ),
         spacing="1", width="100%", max_height="160px", overflow_y="auto",
+        **scrollable(S.tr["legend_title"]),
     )
 
 
@@ -116,7 +119,7 @@ def _cobertura_legend() -> rx.Component:
     return rx.vstack(
         _header(S.tr["legend_aci"]),
         rx.select(
-            [str(y) for y in mb.ACI_YEARS],
+            [str(y) for y in mb.ACI_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
             value=S.aci_layer_year.to_string(),
             on_change=S.set_aci_layer_year, size="1", width="100%",
         ),
@@ -184,7 +187,7 @@ def _biomassa_legend() -> rx.Component:
     return rx.vstack(
         _header(S.tr["tab_biomassa"]),
         rx.select(
-            [str(y) for y in AGB_YEARS],
+            [str(y) for y in AGB_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
             value=S.biomass_layer_year.to_string(),
             on_change=S.set_biomass_layer_year, size="1", width="100%",
         ),
@@ -196,7 +199,7 @@ def _paisagem_legend() -> rx.Component:
     return rx.vstack(
         _header(S.tr["tab_paisagem"]),
         rx.select(
-            [str(y) for y in mb.ACI_YEARS],
+            [str(y) for y in mb.ACI_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
             value=S.landscape_year.to_string(),
             on_change=S.set_landscape_year, size="1", width="100%",
         ),
@@ -280,7 +283,7 @@ def _validacao_legend() -> rx.Component:
     return rx.vstack(
         rx.text(S.tr["tab_validacao"], size="1", weight="bold"),
         rx.select(
-            [str(y) for y in COMPARABLE_YEARS],
+            [str(y) for y in COMPARABLE_YEARS], custom_attrs={"aria-label": S.tr["cobertura_ano"]},
             value=S.validation_year.to_string(),
             on_change=S.set_validation_year, size="1", width="100%",
         ),
@@ -309,7 +312,7 @@ _NARROW_VIEWPORT_JS = "window.innerWidth < 768"
 def _collapse_header() -> rx.Component:
     """The legend's title bar, and its only collapse affordance — the whole
     row is the control. Ported from the Brazil page's own legend."""
-    return rx.hstack(
+    return rx.el.button(
         rx.icon("list", size=13, color="var(--gray-11)", flex_shrink="0"),
         rx.text(S.tr["legend_title"], size="1", weight="bold",
                 color="var(--gray-11)",
@@ -324,13 +327,13 @@ def _collapse_header() -> rx.Component:
             },
         ),
         on_click=S.toggle_legend,
-        role="button",
-        tab_index=0,
-        cursor="pointer",
+        type="button",
+        class_name="cs-plain",
         aria_expanded=S.legend_open.to_string(),
         aria_label=rx.cond(S.legend_open, S.tr["legend_collapse_aria"],
                            S.tr["legend_expand_aria"]),
-        width="100%", spacing="2", align="center", min_height="28px",
+        style={"display": "flex", "alignItems": "center", "gap": "8px", "width": "100%"},
+        min_height="28px",
     )
 
 
@@ -367,6 +370,7 @@ def map_legend() -> rx.Component:
                 spacing="2", width="100%", padding_top="6px",
             ),
         ),
+        class_name="cs-legend",
         on_mount=rx.call_script(_NARROW_VIEWPORT_JS,
                                callback=S.adopt_viewport),
         **_BOX_STYLE,

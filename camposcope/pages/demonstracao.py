@@ -9,19 +9,24 @@ from __future__ import annotations
 
 import reflex as rx
 
+from ..components.accessible import mark_language
 from ..reportagem.kit import pagina
 
 
+def _article(name: str, lingua: str = "pt") -> rx.Component:
+    return rx.el.main(mark_language("en" if lingua == "en" else "pt-BR"), pagina(name, lingua=lingua))
+
+
 def demonstracao() -> rx.Component:
-    return pagina("camposcope")
+    return _article("camposcope")
 
 
 def walkthrough() -> rx.Component:
     """``/walkthrough`` — the English walkthrough, on a Kelowna parcel
     (camposcope_ca.{en.html,js}, numbers from canada/services/demonstracao.py)."""
-    return pagina("camposcope_ca", lingua="en")
+    return _article("camposcope_ca", lingua="en")
 
 
 def walkthrough_brasil() -> rx.Component:
     """``/walkthrough/brazil`` — the Brazil article in English (camposcope.en.html)."""
-    return pagina("camposcope", lingua="en")
+    return _article("camposcope", lingua="en")
