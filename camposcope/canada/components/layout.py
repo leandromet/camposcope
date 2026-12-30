@@ -132,6 +132,8 @@ def header() -> rx.Component:
                     accent=ACCENT),
         rx.link(
             rx.button(
+                # On a phone the two letters stand for the name; aria-label keeps it whole.
+                rx.text("BR", display=["inline", "inline", "none", "none"], aria_hidden="true"),
                 rx.text(S.tr["go_to_brazil"],
                         display=["none", "none", "block", "block"]),
                 size="1", variant="soft", color_scheme="gray",
