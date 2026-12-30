@@ -15,6 +15,7 @@ from ..config.datasets import FIRE_MIN_MEANINGFUL_HA
 from ..state import CanadaState as S
 from ...components import cover_view
 from ...components.heat_view import heat_tab
+from ...components.layout import READABLE
 from .export_widgets import chart_box, table_export_button
 from .layout import BORDER, MUTED, split_panel, zone_selector
 from .validacao import validacao_tab
@@ -991,6 +992,6 @@ def results_panel() -> rx.Component:
                 value=S.results_tab, on_change=S.set_results_tab, width="100%",
             ),
             width="100%", border_top=BORDER, background="var(--color-panel-solid)",
-            position="relative",
+            style=READABLE, position="relative",
         ),
     )

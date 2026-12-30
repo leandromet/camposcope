@@ -14,6 +14,13 @@ ACCENT = "grass"
 #: Zone colours. The property is the only saturated thing on the map; rings fade
 #: outward so the eye reads them as context rather than as findings.
 PROPERTY_COLOR = "#f5a524"
+
+#: For the results panel: Radix's own solid (white on step 9) and soft (step 11) texts stay between
+#: 3:1 and 4.3:1. One step darker gives every one of them at least 4.5:1.
+READABLE = {
+    "& .rt-Button.rt-variant-solid": {"backgroundColor": "var(--accent-11)", "color": "white"},
+    "& .rt-Button.rt-variant-soft, & .rt-CalloutRoot": {"color": "var(--accent-12)"},
+}
 RING_COLORS = ["#8ec5ff", "#6aa9e9", "#4a86c4", "#33639b"]
 
 MUTED = "var(--gray-11)"

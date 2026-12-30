@@ -174,7 +174,7 @@ def _style(
             annotation_text=f"{label} ({registration_year})",
             annotation_position="top",
             annotation_font_size=10,
-            annotation_font_color="#f5a524",
+            annotation_font_color="#8a5a00",
         )
 
     return fig

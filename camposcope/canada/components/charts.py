@@ -119,7 +119,7 @@ def _style(fig: go.Figure, lang: str, normalise: bool,
         fig.add_vline(
             x=start_year, line_width=1.5, line_dash="dash", line_color="#f5a524",
             annotation_text=f"{label} ({start_year})", annotation_position="top",
-            annotation_font_size=10, annotation_font_color="#f5a524",
+            annotation_font_size=10, annotation_font_color="#8a5a00",
         )
 
     return fig

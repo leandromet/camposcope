@@ -17,7 +17,7 @@ from . import cover_view
 from .export_widgets import chart_box, table_export_button
 from .fogo import fogo_tab
 from .heat_view import heat_tab
-from .layout import BORDER, MUTED, split_panel, zone_selector
+from .layout import BORDER, MUTED, READABLE, split_panel, zone_selector
 from .sankey import transitions_tab
 from .validacao import validacao_tab
 
@@ -803,6 +803,7 @@ def results_panel() -> rx.Component:
             width="100%",
             border_top=BORDER,
             background="var(--color-panel-solid)",
+            style=READABLE,
             position="relative",
         ),
     )
