@@ -16,6 +16,11 @@ TRANSLATIONS_EN: dict[str, str] = {
     "go_to_brazil": "Go to Brazil",
     "language_label": "Language",
     "start_hint": "Click anywhere in Canada to start",
+    "link_place_hint": "Click a parcel near the marker",
+    "address_notice": (
+        "The address of this page now identifies this parcel. "
+        "Whoever has it can see this analysis."
+    ),
     "nav_toggle_layers_aria": "Show layers",
     "drawer_title": "Layers",
     "drawer_close_aria": "Close",

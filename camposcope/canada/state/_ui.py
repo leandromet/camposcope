@@ -51,7 +51,7 @@ class CanadaUIMixin(rx.State, mixin=True):
         raw = lang[0] if isinstance(lang, (list, tuple)) and lang else lang
         if raw in SUPPORTED_LANGUAGES:
             self.language = raw
-            return rx.call_script(store_script(raw))
+            return [rx.call_script(store_script(raw)), self.__class__.write_address]
 
     def detect_language(self):
         """On load: the language this page opens in (see components/lang_pref.py)."""
@@ -101,9 +101,12 @@ class CanadaUIMixin(rx.State, mixin=True):
     #: read.
     quickstart_seen: str = rx.SessionStorage("", name="camposcope_quickstart_ca_v1")
 
+    #: Opened by a link to a parcel or a place — see the Brazil page.
+    link_opened: bool = False
+
     @rx.var
     def show_quickstart(self) -> bool:
-        return self.quickstart_seen != "1"
+        return self.quickstart_seen != "1" and not self.link_opened
 
     def dismiss_quickstart(self) -> None:
         self.quickstart_seen = "1"
@@ -114,6 +117,7 @@ class CanadaUIMixin(rx.State, mixin=True):
 
     def reset_quickstart(self) -> None:
         self.quickstart_seen = ""
+        self.link_opened = False
         self.help_open = False
 
     def set_cite_open(self, value: bool) -> None:

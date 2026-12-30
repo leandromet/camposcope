@@ -8,9 +8,11 @@ from ..components.cadastro import cadastral_card, zones_panel
 from ..components.layout import ACCENT, BORDER, MUTED, _info_icon, header, section
 from ..components.map.leaflet_map import leaflet_map
 from ..components.map_legend import map_legend
+from ..components.place_link import place_script
 from ..components.quickstart import quickstart_card
 from ..components.results import results_panel
 from ..components.search import candidate_chooser, municipio_browser, search_panel
+from ..components.share import BADGE_CLEARANCE, share_button
 from ..config.datasets import ALL_BASEMAPS, TERRITORIOS
 from ..state import AppState
 
@@ -304,8 +306,9 @@ def _start_hint() -> rx.Component:
         # across the top of the map, and the card already says the same thing.
         ~AppState.has_imovel & ~(AppState.is_hydrated & AppState.show_quickstart),
         rx.box(
-            rx.text(AppState.tr["start_hint"], size="2", weight="medium",
-                    color="white"),
+            rx.text(rx.cond(AppState.link_place, AppState.tr["link_place_hint"],
+                            AppState.tr["start_hint"]),
+                    size="2", weight="medium", color="white"),
             position="absolute", top="16px", left="50%",
             transform="translateX(-50%)",
             background=f"var(--{ACCENT}-9)", padding="8px 16px",
@@ -602,6 +605,7 @@ def _mobile_sheet() -> rx.Component:
             # layout.py::section` for the same adjustment and rationale.
             padding_x="calc(var(--space-4) + 3px)",
             overflow_y="auto", flex="1", min_height="0",
+            padding_bottom=BADGE_CLEARANCE,
             # Same font-size shrink as the desktop sidebar/results-drawer —
             # see the comment there.
             style={
@@ -683,6 +687,7 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         _start_hint(),
+        share_button(AppState.has_imovel, AppState.imovel["kind"] == "imovel", AppState.lang, ACCENT),
         quickstart_card(AppState, accent=ACCENT, desktop_from=2),
         rx.box(
             _drag_handle(drawer_id="results-drawer",
@@ -696,6 +701,7 @@ def _map() -> rx.Component:
             right="0",
             max_height="42vh",
             overflow_y="auto",
+            padding_bottom=rx.cond(AppState.has_imovel, BADGE_CLEARANCE, "0"),
             flex_direction="column",
             # Leaflet's own panes (tile/overlay/marker/popup) use z-index up to
             # ~700 internally; anything lower than that sits UNDER the map and
@@ -733,6 +739,7 @@ def _map() -> rx.Component:
 
 def index() -> rx.Component:
     return rx.vstack(
+        place_script(),
         header(),
         rx.hstack(
             _sidebar(),

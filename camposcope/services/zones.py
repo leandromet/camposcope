@@ -126,6 +126,15 @@ def synthetic_square_geojson(lat: float, lon: float,
     return mapping(square_wgs)
 
 
+def centroid(geojson: Dict[str, Any]) -> List[float]:
+    """``[lat, lon]`` of the centroid, with the five decimals an address carries; empty when there
+    is no geometry."""
+    if not geojson:
+        return []
+    point = shape(geojson).centroid
+    return [] if point.is_empty else [round(point.y, 5), round(point.x, 5)]
+
+
 def area_ha(geojson: Dict[str, Any]) -> float:
     """Geometric area in hectares, in an equal-area projection.
 

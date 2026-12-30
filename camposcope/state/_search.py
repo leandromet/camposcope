@@ -346,6 +346,7 @@ class SearchMixin(rx.State, mixin=True):
         if place.get("bounds") and precision not in address.POINT_PRECISIONS:
             self.fit_bounds = place["bounds"]
         else:
+            self.fit_bounds = []
             self.center = [place["lat"], place["lon"]]
             self.zoom = address.ZOOM_BY_PRECISION.get(precision, 14)
         self.search_pin = [place["lat"], place["lon"]]

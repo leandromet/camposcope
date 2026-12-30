@@ -69,6 +69,11 @@ OpenStreetMap attribution shown *with the result*, not buried in an About page.
 A property is also addressable: `/?car=MT-5108501-CBE0…` loads straight into it, which is
 the whole persistence model ([01](01-premises.md) §4).
 
+Choosing a property writes that address by itself: `car` (or `pid` on the Canada page), the centroid
+as `lat`/`lon`, and `lang`. `car`/`pid` win when the link is read. A link with only `lat`/`lon` centres
+the map and marks the place; it never queries the cadastre, the reader's click does. The 500 ha square
+and the Canadian protected areas have no code, so their link is a place. See `state/_link.py`.
+
 ## 3. The cadastral card — where C4 lives
 
 Sits directly under the search, permanently visible once a property is selected:

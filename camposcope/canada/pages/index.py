@@ -6,7 +6,9 @@ from __future__ import annotations
 import reflex as rx
 
 from ...components.map.leaflet_map import leaflet_map
+from ...components.place_link import place_script
 from ...components.quickstart import quickstart_card
+from ...components.share import BADGE_CLEARANCE, share_button
 from ..components.layout import ACCENT, BORDER, _info_icon, header
 from ..components.map_legend import map_legend
 from ..components.parcel_card import parcel_card, zones_panel
@@ -223,8 +225,9 @@ def _start_hint() -> rx.Component:
     return rx.cond(
         ~S.has_parcel & ~(S.is_hydrated & S.show_quickstart),
         rx.box(
-            rx.text(S.tr["start_hint"], size="2", weight="medium",
-                    color="white"),
+            rx.text(rx.cond(S.link_place, S.tr["link_place_hint"],
+                            S.tr["start_hint"]),
+                    size="2", weight="medium", color="white"),
             position="absolute", top="16px", left="50%",
             transform="translateX(-50%)",
             background=f"var(--{ACCENT}-9)", padding="8px 16px",
@@ -419,6 +422,7 @@ def _mobile_sheet() -> rx.Component:
             # own `components/layout.py::section` for the rationale.
             padding_x="calc(var(--space-4) + 3px)",
             overflow_y="auto", flex="1", min_height="0",
+            padding_bottom=BADGE_CLEARANCE,
         ),
         id="ca-mobile-sheet",
         display=["flex", "flex", "none", "none"],
@@ -458,6 +462,7 @@ def _map() -> rx.Component:
         ),
         map_legend(),
         _start_hint(),
+        share_button(S.has_parcel, S.parcel["kind"] == "parcel", S.language, ACCENT),
         quickstart_card(S, accent=ACCENT, desktop_from=2),
         rx.box(
             _drag_handle(drawer_id="ca-results-drawer",
@@ -467,6 +472,7 @@ def _map() -> rx.Component:
             display=["none", "none", "flex", "flex"],
             position="absolute", bottom="0", left="0", right="0",
             max_height="42vh", overflow_y="auto",
+            padding_bottom=rx.cond(S.has_parcel, BADGE_CLEARANCE, "0"),
             flex_direction="column",
             z_index="1000",
         ),
@@ -478,6 +484,7 @@ def _map() -> rx.Component:
 
 def canada_index() -> rx.Component:
     return rx.vstack(
+        place_script(),
         header(),
         rx.hstack(_sidebar(), _map(), width="100%", flex="1", spacing="0",
                  overflow="hidden"),

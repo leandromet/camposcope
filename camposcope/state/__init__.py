@@ -22,6 +22,7 @@ from ._gbif import GbifMixin
 from ._imovel import ImovelMixin
 from ._landscape import LandscapeMixin
 from ._layers import LayersMixin
+from ._link import LinkMixin
 from ._search import SearchMixin
 from ._transitions import TransitionsMixin
 from ._ui import UIMixin
@@ -31,14 +32,14 @@ from ._zones import ZonesMixin
 class AppState(SearchMixin, ImovelMixin, ZonesMixin, LayersMixin, AnalysisMixin,
                ForestChangeMixin, BiomassMixin, FireMixin, SpotCoverageMixin,
                ValidacaoMixin, TransitionsMixin, LandscapeMixin, GbifMixin,
-               ExportMixin, UIMixin, rx.State):
+               ExportMixin, LinkMixin, UIMixin, rx.State):
     """Root application state."""
 
     @rx.event
     def on_load(self):
-        """Adopt ``?lang=`` and ``?car=`` from the URL."""
+        """Adopt ``?lang=``, then ``?car=`` or ``?lat=&lon=`` (see _link.py)."""
         self.adopt_lang_param()
-        return AppState.adopt_car_param
+        return self._open_link()
 
 
 __all__ = ["AppState"]

@@ -38,9 +38,13 @@ class UIMixin(rx.State, mixin=True):
     #: and must never follow a user to someone else's screen.
     quickstart_seen: str = rx.SessionStorage("", name="camposcope_quickstart_br_v1")
 
+    #: The page was opened by a link to a property or a place: the card would
+    #: only stand in front of it. The help button still brings it back.
+    link_opened: bool = False
+
     @rx.var
     def show_quickstart(self) -> bool:
-        return self.quickstart_seen != "1"
+        return self.quickstart_seen != "1" and not self.link_opened
 
     @rx.event
     def set_help_open(self, value: bool) -> None:
@@ -60,6 +64,7 @@ class UIMixin(rx.State, mixin=True):
     def reset_quickstart(self) -> None:
         """From the full guide's footer — bring the card back."""
         self.quickstart_seen = ""
+        self.link_opened = False
         self.help_open = False
 
     @rx.var(cache=True)
@@ -71,13 +76,14 @@ class UIMixin(rx.State, mixin=True):
         return get_translations(self.lang)
 
     @rx.event
-    def set_lang(self, lang: str | list[str]) -> None:
+    def set_lang(self, lang: str | list[str]):
         # rx.segmented_control passes `str | list[str]`: its multi-select mode
         # sends a list. Accepting both is what keeps this a compile-time-valid
         # handler — a signature mismatch here kills the backend worker while the
         # frontend keeps serving (see tests/test_app_builds.py).
         value = lang[0] if isinstance(lang, list) else lang
         self.lang = "en" if value == "en" else "pt"
+        return self.__class__.write_address
 
     @rx.event
     def set_results_tab(self, tab: str) -> None:

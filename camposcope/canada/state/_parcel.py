@@ -301,6 +301,7 @@ class CanadaParcelMixin(rx.State, mixin=True):
         if place.get("bounds") and precision not in address.POINT_PRECISIONS:
             self.fit_bounds = place["bounds"]
         else:
+            self.fit_bounds = []
             self.center = [place["lat"], place["lon"]]
             self.zoom = address.ZOOM_BY_PRECISION.get(precision, 14)
         self.search_pin = [place["lat"], place["lon"]]
@@ -365,6 +366,7 @@ class CanadaParcelMixin(rx.State, mixin=True):
         # selection must not fight a deliberate resize the user has since
         # made).
         return [self.__class__.run_aci_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script(
                    "window.__caSheetNudgeOpen && window.__caSheetNudgeOpen()")]
 
@@ -410,6 +412,7 @@ class CanadaParcelMixin(rx.State, mixin=True):
                     self._adopt_parcel(found[0], lat, lon)
                 return [self.__class__.run_aci_history,
                         self.__class__.mint_analysis_layer,
+                        self.__class__.write_address,
                         rx.call_script("window.__caSheetNudgeOpen && "
                                       "window.__caSheetNudgeOpen()")]
             if len(found) > 1:
@@ -449,6 +452,7 @@ class CanadaParcelMixin(rx.State, mixin=True):
                 self._adopt_park(park, lat, lon)
             return [self.__class__.run_aci_history,
                    self.__class__.mint_analysis_layer,
+                   self.__class__.write_address,
                    rx.call_script("window.__caSheetNudgeOpen && "
                                  "window.__caSheetNudgeOpen()")]
 
@@ -457,6 +461,7 @@ class CanadaParcelMixin(rx.State, mixin=True):
             self.searching = False
             self._adopt_square(lat, lon)
         return [self.__class__.run_aci_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script(
                    "window.__caSheetNudgeOpen && window.__caSheetNudgeOpen()")]
 
@@ -479,18 +484,9 @@ class CanadaParcelMixin(rx.State, mixin=True):
             self.searching = False
             self._adopt_parcel(record)
         return [self.__class__.run_aci_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script(
                    "window.__caSheetNudgeOpen && window.__caSheetNudgeOpen()")]
-
-    def adopt_pid_param(self) -> None:
-        """Honour ``?pid=<value>`` on load — the deep-link persistence model,
-        mirroring the Brazil page's ``?car=``. Parcel only, same reasoning as
-        :meth:`load_by_identifier`: a park or a synthetic square has no
-        identifier of its own to carry in a URL."""
-        value = self.router.url.query_parameters.get("pid", "")
-        if value:
-            self.query = value
-            return self.__class__.load_by_identifier(value)
 
     # --- internals -------------------------------------------------------
     @staticmethod

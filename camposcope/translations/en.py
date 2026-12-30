@@ -16,6 +16,11 @@ TRANSLATIONS_EN: dict[str, str] = {
     "app_name": "Camposcope - Earth Engine for the CAR",
     "go_to_canada": "Go to Canada",
     "start_hint": "Click anywhere in Brazil to start",
+    "link_place_hint": "Click a property near the marker",
+    "address_notice": (
+        "The address of this page now identifies this property. "
+        "Whoever has it can see this analysis."
+    ),
 
     # --- search panel ----------------------------------------------------- #
     "search_title": "Search",
@@ -139,8 +144,8 @@ TRANSLATIONS_EN: dict[str, str] = {
     "help_step7_body": (
         "«Export» builds a PDF or HTML report and the data spreadsheets; "
         "every chart downloads as a PNG and every table as a CSV from the "
-        "icon beside it. To share a property, add ?car=<code> to the page "
-        "address."
+        "icon beside it. To share a property, use «Copy link» on "
+        "the map."
     ),
     "help_step8_title": "Cite",
     "help_step8_body": (

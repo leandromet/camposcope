@@ -24,7 +24,10 @@ logging.basicConfig(
 
 
 def _ga_head_components() -> list[rx.Component]:
-    """GA4 tag, only when CS_GA_MEASUREMENT_ID is set (empty in local dev)."""
+    """GA4 tag, only when CS_GA_MEASUREMENT_ID is set (empty in local dev).
+
+    The address identifies the property on screen (state/_link.py), so the page address is given
+    to the statistics without it."""
     if not GA_MEASUREMENT_ID:
         return []
     return [
@@ -33,7 +36,9 @@ def _ga_head_components() -> list[rx.Component]:
             window.dataLayer = window.dataLayer || [];
             function gtag(){{ dataLayer.push(arguments); }}
             gtag('js', new Date());
-            gtag('config', '{GA_MEASUREMENT_ID}');
+            var page = new URL(window.location.href);
+            ['car', 'pid', 'lat', 'lon'].forEach(function (k) {{ page.searchParams.delete(k); }});
+            gtag('config', '{GA_MEASUREMENT_ID}', {{page_location: page.href}});
         """),
     ]
 

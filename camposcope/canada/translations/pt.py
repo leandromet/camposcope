@@ -21,6 +21,11 @@ TRANSLATIONS_PT: dict[str, str] = {
     "go_to_brazil": "Ir para o Brasil",
     "language_label": "Idioma",
     "start_hint": "Clique em algum lugar do Canadá para começar",
+    "link_place_hint": "Clique em um lote perto do marcador",
+    "address_notice": (
+        "O endereço desta página agora identifica este lote. "
+        "Quem o tiver pode ver esta análise."
+    ),
     "nav_toggle_layers_aria": "Mostrar camadas",
     "drawer_title": "Camadas",
     "drawer_close_aria": "Fechar",

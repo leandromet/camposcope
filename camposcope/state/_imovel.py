@@ -18,6 +18,7 @@ import reflex as rx
 
 from ..config import sicar as vocab
 from ..services import sicar
+from ..services import zones as zones_svc
 from ..services.sicar import SicarError
 from ..translations import get_translations
 
@@ -164,6 +165,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first property this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.event(background=True)
@@ -223,6 +225,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first selection this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script(
                    "window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
@@ -251,6 +254,7 @@ class ImovelMixin(rx.State, mixin=True):
         # a no-op past the very first property this session, so it stops
         # fighting a deliberate later resize.
         return [self.__class__.run_history, self.__class__.mint_analysis_layer,
+               self.__class__.write_address,
                rx.call_script("window.__csSheetNudgeOpen && window.__csSheetNudgeOpen()")]
 
     @rx.var
@@ -313,21 +317,6 @@ class ImovelMixin(rx.State, mixin=True):
             self.municipio_page -= 1
             return self.__class__.load_municipio_list
 
-    @rx.event
-    def adopt_car_param(self) -> None:
-        """Honour ``?car=<cod_imovel>`` on load — the whole persistence model."""
-        code = self.router.url.query_parameters.get("car", "")
-        if code:
-            self.code_input = code
-            # `self.__class__` — the composed AppState — not the mixin, and not
-            # `type(self)`. Inside a background handler `self` is a `StateProxy`
-            # (a wrapt object proxy): `type(self)` returns the proxy's own
-            # class, but `self.__class__` is proxied through to the real state
-            # — which is what Reflex needs to resolve a returned event by class
-            # reference (`type(self).search_by_code` raised `AttributeError:
-            # 'StateProxy' has no attribute 'search_by_code'` here in testing).
-            return self.__class__.search_by_code
-
     # --- internals -------------------------------------------------------
     @staticmethod
     def _summary(record: sicar.Imovel) -> Dict[str, Any]:
@@ -374,6 +363,7 @@ class ImovelMixin(rx.State, mixin=True):
         }
         self._clear_property_results()
         self.imovel_geojson = record.geometry or {}
+        self.address_point = zones_svc.centroid(self.imovel_geojson)
         self.build_zones()          # provided by ZonesMixin
         # Selecting a new property IS a request to look somewhere else, so this
         # is the one sanctioned viewport move (LayersMixin.frame_geometry).
@@ -414,6 +404,7 @@ class ImovelMixin(rx.State, mixin=True):
         }
         self._clear_property_results()
         self.imovel_geojson = geojson
+        self.address_point = [round(lat, 5), round(lon, 5)]
         self.build_zones()
         self.frame_geometry(self.imovel_geojson)
         self.active_zone = "imovel"

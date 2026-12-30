@@ -192,6 +192,7 @@ def _imovel_details_card() -> rx.Component:
         # app in one line (constraint C4). AppState.disclosure already
         # reads config/sicar.py's DISCLOSURE_PT/DISCLOSURE_EN directly —
         # the one legal statement, not duplicated into this table.
+        rx.text(AppState.tr["address_notice"], size="1", color=MUTED),
         _disclosure_box(AppState.disclosure),
     )
 

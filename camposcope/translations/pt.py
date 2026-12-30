@@ -18,6 +18,11 @@ TRANSLATIONS_PT: dict[str, str] = {
     "app_name": "Camposcope - Earth Engine para o CAR",
     "go_to_canada": "Ir para o Canadá",
     "start_hint": "Clique em algum local do Brasil para começar",
+    "link_place_hint": "Clique em um imóvel perto do marcador",
+    "address_notice": (
+        "O endereço desta página agora identifica este imóvel. "
+        "Quem o tiver pode ver esta análise."
+    ),
 
     # --- search panel (components/search.py) ---------------------------- #
     "search_title": "Busca",
@@ -141,8 +146,8 @@ TRANSLATIONS_PT: dict[str, str] = {
     "help_step7_body": (
         "«Exportar» gera um relatório PDF ou HTML e as planilhas de dados; "
         "cada gráfico baixa como PNG e cada tabela como CSV, pelo ícone ao "
-        "lado. Para compartilhar um imóvel, acrescente ?car=<código> ao "
-        "endereço da página."
+        "lado. Para compartilhar um imóvel, use «Copiar link» no "
+        "mapa."
     ),
     "help_step8_title": "Cite",
     "help_step8_body": (

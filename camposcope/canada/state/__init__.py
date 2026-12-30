@@ -27,6 +27,7 @@ from ._forest import CanadaForestMixin
 from ._gbif import CanadaGbifMixin
 from ._landscape import CanadaLandscapeMixin
 from ._layers import CanadaLayersMixin
+from ._link import CanadaLinkMixin
 from ._parcel import CanadaParcelMixin
 from ._transitions import CanadaTransitionsMixin
 from ._ui import CanadaUIMixin
@@ -36,14 +37,15 @@ from ._validation import CanadaValidationMixin
 class CanadaState(CanadaParcelMixin, CanadaLayersMixin, CanadaCoverMixin,
                   CanadaTransitionsMixin, CanadaForestMixin, CanadaBiomassMixin,
                   CanadaFireMixin, CanadaLandscapeMixin, CanadaValidationMixin,
-                  CanadaGbifMixin, CanadaExportMixin, CanadaUIMixin, rx.State):
+                  CanadaGbifMixin, CanadaExportMixin, CanadaLinkMixin,
+                  CanadaUIMixin, rx.State):
     """Root state for the ``/canada`` route."""
 
     @rx.event
     def on_load(self):
-        """Adopt ``?lang=`` and ``?pid=`` from the URL."""
+        """Adopt ``?lang=``, then ``?pid=`` or ``?lat=&lon=`` (see _link.py)."""
         self.adopt_lang_param()
-        return CanadaState.adopt_pid_param
+        return self._open_link()
 
 
 __all__ = ["CanadaState"]

@@ -203,6 +203,7 @@ def _parcel_details_card() -> rx.Component:
             # open and unable to respond to clicks.
             default_value="details",
         ),
+        rx.text(S.tr["address_notice"], size="1", color=MUTED),
         _disclosure_box(S.disclosure),
     )
 
