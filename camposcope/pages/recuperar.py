@@ -9,10 +9,12 @@ from __future__ import annotations
 import reflex as rx
 
 from ..components.accessible import MAIN_ID, MAP_LABEL, announce, by_lang, page_language, skip_link
+from ..components.fold import area, fold
 from ..components.layout import ACCENT, BORDER, header
 from ..components.map.leaflet_map import leaflet_map
 from ..components.place_link import place_script
 from ..components.search import candidate_chooser, search_panel
+from ..services.recover_report import LAW_URL
 from ..state import AppState as S
 
 CSS = """
@@ -21,7 +23,6 @@ CSS = """
 .rec-panel { width: 470px; overflow-y: auto; padding: 14px 18px 60px; border-left: 1px solid var(--gray-5);
   background: var(--color-panel-solid); font-size: 15px; line-height: 1.5; }
 .rec-panel h1 { font-size: 21px; font-weight: 700; line-height: 1.25; }
-.rec-panel h2 { font-size: 16px; font-weight: 700; margin: 22px 0 6px; }
 .rec-panel h3 { font-size: 15px; font-weight: 600; margin: 14px 0 2px; }
 .rec-panel p { margin: 0 0 8px; }
 .rec-soft { color: var(--gray-11); font-size: 14px; }
@@ -30,7 +31,7 @@ CSS = """
   border-bottom: 1px solid var(--gray-5); }
 .rec-panel .rec-n { text-align: right; white-space: nowrap; padding-right: 0; }
 .rec-panel .rec-mid { padding-right: 10px; }
-.rec-panel summary { cursor: pointer; padding: 6px 0; color: var(--accent-11); font-weight: 600; font-size: 14px; }
+.rec-more > summary { cursor: pointer; padding: 6px 0; color: var(--accent-11); font-weight: 600; font-size: 14px; }
 .rec-panel li { margin: 0 0 6px 18px; list-style: disc; font-size: 14px; }
 @media (max-width: 767px), (max-height: 500px) and (orientation: landscape) {
   .rec-main { flex-direction: column; overflow-y: auto; display: block; }
@@ -65,22 +66,29 @@ def _option(o) -> rx.Component:
 def _reserve() -> rx.Component:
     t = S.tr
     return rx.fragment(
-        rx.el.h2(t["rec_h_reserve"]),
         _p(V["usual"]),
         _p(V["why"], soft=True),
+        rx.cond(V["reference"], _p(V["reference"])),
         _bar(),
-        rx.el.p(rx.el.strong(V["compare"]), role="status"),
+        rx.el.table(_head(t["rec_col_date"], t["rec_col_then"], t["rec_col_now"], right=1),
+                    rx.el.tbody(rx.foreach(V["dates"].to(list[dict[str, str]]), _date))),
+        rx.el.p(rx.el.strong(V["result"]), role="status", style={"marginTop": "10px"}),
+        rx.cond(V["law_2008"], _p(V["law_2008"], soft=True)),
+        rx.cond(V["law_after"], _p(V["law_after"], soft=True)),
         rx.cond(V["has_options"], rx.el.details(
             rx.el.summary(t["rec_other_cases"]),
             _p(t["rec_other_note"], soft=True),
             rx.hstack(rx.foreach(V["options"].to(list[dict[str, rx.Var]]), _option), spacing="2", wrap="wrap"),
-        )),
+            class_name="rec-more")),
         rx.el.details(
             rx.el.summary(t["rec_ask"]),
-            rx.el.ul(*[rx.el.li(t[f"rec_ask_{i}"]) for i in (1, 2, 3, 4)], rx.el.li(V["native_2008"])),
-        ),
-        rx.cond(V["modules"], _p(rx.fragment(t["rec_modules"], " ", V["native_2008"]))),
+            rx.el.ul(*[rx.el.li(t[f"rec_ask_{i}"]) for i in range(1, 7)]),
+            class_name="rec-more"),
     )
+
+
+def _date(r) -> rx.Component:
+    return rx.el.tr(rx.el.td(r["what"]), rx.el.td(r["then"], class_name="rec-n"), rx.el.td(r["now"], class_name="rec-n"))
 
 
 def _kind(r) -> rx.Component:
@@ -117,14 +125,13 @@ def _species_table(title, rows) -> rx.Component:
 def _species() -> rx.Component:
     t, d = S.tr, S.recover_species_view
     return rx.fragment(
-        rx.el.h2(t["rec_h_species"]),
         announce(
             rx.cond(S.recover_species_busy, rx.hstack(rx.spinner(), rx.text(t["rec_sp_busy"]), align="center")),
             rx.cond(S.recover_species_problem, rx.vstack(
                 _p(t["rec_sp_failed"]),
                 rx.button(t["rec_retry"], on_click=S.run_recover_species, variant="soft", color_scheme=ACCENT))),
         ),
-        rx.cond(d.contains("where"), rx.fragment(
+        rx.cond(d.contains("where"), fold(
             _p(d["where"]),
             rx.cond(d["open"], _p(d["open"])),
             rx.cond(d["none"], _p(t["rec_sp_none"])),
@@ -137,36 +144,52 @@ def _species() -> rx.Component:
     )
 
 
+def _files() -> rx.Component:
+    t = S.tr
+    return rx.box(
+        rx.hstack(
+            rx.button(rx.icon("file-text", size=14), t["report_pdf_button"], on_click=S.download_recover("pdf"),
+                      disabled=S.recover_file_busy, size="2", color_scheme=ACCENT),
+            rx.button(rx.icon("file-code", size=14), t["report_html_button"], on_click=S.download_recover("html"),
+                      disabled=S.recover_file_busy, size="2", variant="soft", color_scheme=ACCENT),
+            spacing="2", margin_top="12px"),
+        announce(
+            rx.cond(S.recover_file_busy, rx.hstack(rx.spinner(size="1"), rx.text(t["rec_pdf_busy"], size="2"),
+                                                   align="center", margin_top="6px")),
+            rx.cond(S.recover_file_problem, _p(t["rec_pdf_failed"]))),
+    )
+
+
 def _results() -> rx.Component:
+    """The same folding areas as the main page's side panel (components/fold.py)."""
     t = S.tr
     real = S.imovel["kind"] != "square"
+    steps = V["steps"].to(list[dict[str, str]])
     return rx.fragment(
-        rx.el.h2(t["rec_h_native"]),
-        _p(V["native"]),
-        rx.cond(V["small"], _p(t["rec_small"], soft=True)),
-        rx.cond(real, _reserve(), _p(t["rec_square"])),
-        rx.el.h2(t["rec_h_order"]),
-        _p(t["rec_order_note"], soft=True),
-        rx.el.table(_head(t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"], right=1),
-                    rx.el.tbody(rx.foreach(V["kinds"].to(list[dict[str, str]]), _kind))),
-        rx.el.h2(t["rec_h_protect"]),
-        _p(V["strip"]), _p(V["steep"]), _p(V["protect_note"], soft=True),
-        _species(),
-        rx.cond(real & (V["steps"].to(list[dict[str, str]]).length() > 0), rx.fragment(
-            rx.el.h2(t["rec_h_steps"]),
+        _files(),
+        area(t["rec_h_native"], "trees",
+             rx.box(_p(V["native"]), _p(V["native_2008"]), _p(V["change"]), rx.cond(V["small"], _p(t["rec_small"], soft=True)),
+                    rx.cond(real, rx.fragment(), _p(t["rec_square"])))),
+        rx.cond(real, area(t["rec_h_reserve"], "scale", rx.box(_reserve()))),
+        area(t["rec_h_order"], "list-ordered", rx.box(
+            _p(t["rec_order_note"], soft=True),
+            rx.el.table(_head(t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"], right=1),
+                        rx.el.tbody(rx.foreach(V["kinds"].to(list[dict[str, str]]), _kind))))),
+        area(t["rec_h_protect"], "droplets", rx.box(
+            _p(V["springs"]), _p(V["rivers"]), rx.cond(V["strip"], _p(V["strip"])),
+            rx.cond(V["strip_2008"], _p(V["strip_2008"])), _p(V["steep"]),
+            _p(V["protect_note"], soft=True))),
+        area(t["rec_h_species"], "bird", rx.box(_species())),
+        rx.cond(real & (steps.length() > 0), area(t["rec_h_steps"], "calendar", rx.box(
             _p(V["steps_note"], soft=True),
             rx.el.table(_head(t["rec_col_years"], t["rec_col_what"], t["rec_col_ha"], right=2),
-                        rx.el.tbody(rx.foreach(V["steps"].to(list[dict[str, str]]), _step))),
-        )),
-        rx.cond(real, rx.fragment(
-            rx.el.h2(t["rec_h_cra"]),
+                        rx.el.tbody(rx.foreach(steps, _step)))))),
+        rx.cond(real, area(t["rec_h_cra"], "file-badge", rx.box(
             rx.cond(V["above"].to(bool), rx.fragment(_p(t["rec_cra_above"]), _p(V["compare"])), _p(t["rec_cra_below"])),
-            rx.el.ul(*[rx.el.li(t[f"rec_cra_{i}"]) for i in (1, 2, 3)]),
-        )),
-        rx.el.h2(t["rec_h_sources"]),
-        _p(t["rec_sources"], soft=True),
-        rx.el.p(rx.link(t["rec_law"], is_external=True,
-                        href="https://www2.camara.leg.br/legin/fed/lei/2012/lei-12651-25-maio-2012-613076-normaatualizada-pl.html")),
+            rx.el.ul(*[rx.el.li(t[f"rec_cra_{i}"]) for i in (1, 2, 3)])))),
+        area(t["rec_h_sources"], "database", rx.box(
+            _p(t["rec_sources"], soft=True),
+            rx.el.p(rx.link(t["rec_law"], is_external=True, href=LAW_URL)))),
     )
 
 

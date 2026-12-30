@@ -4,6 +4,10 @@ Each square holds the share of native vegetation MapBiomas sees, the slope and w
 strip crosses it. From that come the hectares above or below the usual legal-reserve percentage
 of the place, and a suggested order of recovery.
 
+The Forest Code looks at two dates: 22 July 2008 and today. So does this page, with MapBiomas 2008 (one map
+for the whole year) and the latest one: what was already missing in 2008 is kept apart from what was cleared
+after it (``reference``), and river strips already in use in 2008 are narrower (``old_strip``).
+
 Scenarios, never a verdict (decision D9): nothing here says what the law requires of a property.
 One Earth Engine call brings the squares; everything after it is plain numpy and shapely.
 """
@@ -29,6 +33,7 @@ from ..config import datasets as ds
 from ..config import ibge_vegetation as iv
 from ..config import mapbiomas as mb
 from .ee_client import get_ee
+from . import springs
 from .zones import WGS84, area_ha
 
 logger = logging.getLogger(__name__)
@@ -49,6 +54,8 @@ NATIVE = (1, 3, 4, 5, 6, 10, 11, 12, 13, 32, 49, 50)
 
 #: A river's protected strip is at least this wide on each side (Law 12.651/2012, art. 4, I, a).
 STRIP_M = 30
+#: And a spring's protected circle has at least this radius (art. 4, IV).
+SPRING_M = 50
 #: A patch smaller than this many squares is not worth joining to.
 MIN_PATCH = 5
 #: The longest gap between two patches that is still suggested as a connection, in squares.
@@ -64,10 +71,12 @@ RIVERS = {
 }
 RIVERS_COUNTRY = ("BC250_2023", 250)
 MAX_RIVERS = 8000
+#: Springs sent to the map; the count is always of all of them.
+MAX_POINTS = 1500
 
-NATIVE_SQ, RIVER, LINK, EDGE, USE = "native", "river", "link", "edge", "use"
-KINDS = (NATIVE_SQ, RIVER, LINK, EDGE, USE)
-COLORS = {NATIVE_SQ: "#1b7837", RIVER: "#2c70d9", LINK: "#e0731d", EDGE: "#f3c969", USE: "#efe9dc"}
+NATIVE_SQ, RIVER, RECENT, LINK, EDGE, USE = "native", "river", "recent", "link", "edge", "use"
+KINDS = (NATIVE_SQ, RIVER, RECENT, LINK, EDGE, USE)
+COLORS = {NATIVE_SQ: "#1b7837", RIVER: "#2c70d9", RECENT: "#8a1c5c", LINK: "#e0731d", EDGE: "#f3c969", USE: "#efe9dc"}
 
 
 class TooLarge(ValueError):
@@ -139,9 +148,11 @@ class Grid:
     inside: np.ndarray              # share of the square inside the property
     native: np.ndarray              # share of native vegetation, YEAR
     native_2008: np.ndarray
+    lost: np.ndarray                # native in 2008 and not in YEAR
     steep: np.ndarray               # share steeper than 45 degrees
     sloping: np.ndarray             # share between 25 and 45 degrees
-    strip: np.ndarray               # share covered by the strip of a mapped river, in the property
+    strip: np.ndarray               # share covered by river strips and spring circles, in the property
+    strip_old: np.ndarray           # the same with the widths of art. 61-A, for land in use in 2008
 
     @property
     def river(self) -> np.ndarray:
@@ -203,8 +214,9 @@ def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str) -> Dict
     surface = ee.ImageCollection("COPERNICUS/DEM/GLO30").select("DEM")
     surface = surface.mosaic().setDefaultProjection(surface.first().projection())
     slope = ee.Terrain.slope(surface).unmask(0)
+    now, then = native(YEAR), native(YEAR_LAW)
     image = ee.Image.cat(
-        native(YEAR).rename("native"), native(YEAR_LAW).rename("native_2008"),
+        now.rename("native"), then.rename("native_2008"), then.And(now.Not()).rename("lost"),
         slope.gt(45).rename("steep"), slope.gt(25).And(slope.lte(45)).rename("sloping"),
     ).toByte()
     fine = ee.data.computePixels({
@@ -359,6 +371,7 @@ def classify(grid: Grid) -> np.ndarray:
                 around += padded[a:a + mine.shape[0], b:b + mine.shape[1]]
     out[mine & (around >= 3)] = KINDS.index(EDGE)
     out[links(native, mine, grid.river)] = KINDS.index(LINK)
+    out[mine & (grid.native_2008 >= 0.5)] = KINDS.index(RECENT)      # and not native now, see below
     out[mine & grid.river] = KINDS.index(RIVER)
     out[mine & native] = KINDS.index(NATIVE_SQ)
     return out
@@ -379,9 +392,41 @@ def summary(grid: Grid, kinds: np.ndarray, total_ha: float) -> Dict[str, Any]:
         return round(float((grid.inside * layer).sum()) * k, 1)
 
     return {"total_ha": round(total_ha, 1), "native_ha": of(grid.native), "native_2008_ha": of(grid.native_2008),
-            "steep_ha": of(grid.steep), "sloping_ha": of(grid.sloping),
+            "lost_ha": of(grid.lost), "steep_ha": of(grid.steep), "sloping_ha": of(grid.sloping),
             "strip_ha": round(float(grid.strip.sum()) * k, 1),
-            "strip_open_ha": round(float((grid.strip * (1 - grid.native)).sum()) * k, 1), "rows": rows}
+            "strip_open_ha": round(float((grid.strip * (1 - grid.native)).sum()) * k, 1),
+            "strip_lost_ha": round(float((grid.strip * grid.lost).sum()) * k, 1),
+            "strip_old_ha": round(float((grid.strip_old * np.clip(1 - grid.native - grid.lost, 0, 1)).sum()) * k, 1),
+            "rows": rows}
+
+
+#: A property of up to this many fiscal modules keeps the vegetation it had in 2008 (art. 67).
+SMALL_MODULES = 4
+
+
+def old_strip(modules: float) -> Tuple[int, int]:
+    """Metres to recover beside rivers and around springs where the land was in use in 2008 (art. 61-A,
+    §§ 1 to 5). Above 4 modules the state sets 20 to 100 m for rivers; the least is used."""
+    for limit, metres in ((1, 5), (2, 8), (4, 15)):
+        if 0 < modules <= limit:
+            return metres, 15
+    return 20, 15
+
+
+def reference(total_ha: float, native_ha: float, native_2008_ha: float, pct: float, modules: float = 0) -> Dict[str, Any]:
+    """How much native vegetation the property is compared with, and since when some is missing.
+
+    The usual percentage (art. 12); up to 4 fiscal modules, with less than it in 2008, the vegetation of
+    2008 (art. 67). ``missing_2008`` was already missing then (art. 66); ``missing_after`` came later (art. 17).
+    """
+    usual = total_ha * pct / 100.0
+    small = 0 < modules <= SMALL_MODULES and native_2008_ha < usual
+    target = native_2008_ha if small else usual
+    missing = max(0.0, target - native_ha)
+    before = min(missing, max(0.0, target - native_2008_ha))
+    return {"small": small, "target_ha": round(target, 1), "missing_ha": round(missing, 1),
+            "missing_2008": round(before, 1), "missing_after": round(missing - before, 1),
+            "then_missing": round(max(0.0, target - native_2008_ha), 1)}
 
 
 def against(total_ha: float, native_ha: float, pct: float) -> Dict[str, Any]:
@@ -395,16 +440,19 @@ def against(total_ha: float, native_ha: float, pct: float) -> Dict[str, Any]:
 STEP_YEARS, LAW_STEPS, PLAN_STEPS = 2, 10, 5
 
 
-def plan(rows: Sequence[Mapping[str, Any]], gap_ha: float) -> List[Dict[str, Any]]:
+def plan(rows: Sequence[Mapping[str, Any]], missing_2008: float, missing_after: float,
+         strips: float = 0) -> List[Dict[str, Any]]:
     """Ten years in five steps, filled in the suggested order.
 
-    Below the percentage, each step is a tenth of what is missing (the law's own rhythm, so ten
-    years is half). At or above it, the squares by rivers and between patches are shared out.
+    What was missing in 2008 goes at the law's own rhythm, a tenth every two years, so ten years is half.
+    What was cleared after it is all in the ten years: the law asks to start soon (art. 17, § 4).
+    ``strips``, the riverside and spring hectares to recover, always fit in the ten years; they count as
+    reserve too (art. 15). With nothing missing, the squares by rivers and between patches are shared out.
     """
     left = {r["kind"]: float(r["ha"]) for r in rows if r["kind"] != NATIVE_SQ}
-    order = [RIVER, LINK, EDGE, USE]
-    if gap_ha < 0:
-        each = -gap_ha / LAW_STEPS
+    order = [RIVER, RECENT, LINK, EDGE, USE]
+    if missing_2008 + missing_after > 0:
+        each = max(missing_2008 / LAW_STEPS + missing_after / PLAN_STEPS, strips / PLAN_STEPS)
     else:
         order = [RIVER, LINK]
         each = sum(left.get(k, 0) for k in order) / PLAN_STEPS
@@ -469,8 +517,8 @@ def picture(grid: Grid, kinds: np.ndarray) -> Dict[str, Any]:
 # --------------------------------------------------------------------------- #
 # All of it
 # --------------------------------------------------------------------------- #
-def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
-    """Everything the page shows, as plain values."""
+def build(geojson: Mapping[str, Any], uf: str, modules: float = 0, municipality: str = "") -> Dict[str, Any]:
+    """Everything the page shows, as plain values. ``modules`` are the fiscal modules, 0 when unknown."""
     started = time.monotonic()
     get_ee()                                   # before the parallel calls, which need it ready
     here = shape(dict(geojson))
@@ -488,6 +536,7 @@ def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
     pad = AROUND_M / 100_000
     a, b, c, d = here.bounds
     rivers_job = pool.submit(_fetch_rivers, (a - pad, b - pad, c + pad, d + pad), (uf or "").upper())
+    springs_job = pool.submit(springs.inside, a - 0.001, b - 0.001, c + 0.001, d + 0.001)
     amazon = in_legal_amazon(uf, lat, lon)
     biome_job = pool.submit(_fetch_biome, lat, lon)
     vegetation_job = pool.submit(_fetch_vegetation, geojson) if amazon else None
@@ -502,20 +551,41 @@ def build(geojson: Mapping[str, Any], uf: str) -> Dict[str, Any]:
     except Exception as exc:                   # noqa: BLE001 - the page says so and goes on
         logger.warning("IBGE rivers did not load: %s", exc)
         rivers = None
-    strip = unary_union(rivers).buffer(STRIP_M).intersection(geom) if rivers else shapely.Polygon()
+    points: Optional[np.ndarray]
+    try:
+        points = springs_job.result()
+    except Exception as exc:                   # noqa: BLE001 - same as the rivers
+        logger.warning("The springs did not load: %s", exc)
+        points = None
+    here_springs: List[List[float]] = []
+    known = springs.covers(municipality, points) if points is not None else False
+    river_old, spring_old = old_strip(modules)
+    streams = unary_union(rivers) if rivers else None
+    protect = [streams.buffer(STRIP_M)] if rivers else []
+    protect_old = [streams.buffer(river_old)] if rivers else []
+    if points is not None and len(points):
+        x, y = forward(points[:, 0], points[:, 1])
+        for radius, parts in ((SPRING_M, protect), (spring_old, protect_old)):
+            parts.append(shapely.union_all(shapely.buffer(shapely.points(x, y), radius)))
+        here_springs = points[shapely.contains_xy(geom, x, y)].round(6).tolist()
+    strip, strip_old = (unary_union(p).intersection(geom) if p else shapely.Polygon() for p in (protect, protect_old))
     grid = Grid(x0=x0, y1=y1, crs=crs, geom=geom, inside=inside,
-                strip=share_inside(strip, x0, y1, cols, rows), **shares)
+                strip=share_inside(strip, x0, y1, cols, rows),
+                strip_old=share_inside(strip_old, x0, y1, cols, rows, parts=20), **shares)
     vegetation = vegetation_job.result() if vegetation_job else {}
     kinds = classify(grid)
     out = summary(grid, kinds, area_ha(dict(geojson)))
     out.update(reserve=usual_reserve(amazon, vegetation, biome_job.result()),
                biome=biome_job.result(), vegetation=vegetation, rivers_loaded=rivers is not None,
-               rivers_scale=scale, uf=(uf or "").upper(),
+               rivers_scale=scale, springs_loaded=points is not None, springs_known=known,
+               modules=float(modules or 0), old_river_m=river_old, old_spring_m=spring_old,
+               springs=len(here_springs), spring_points=here_springs[:MAX_POINTS], uf=(uf or "").upper(),
                river_km=round(sum(r.intersection(geom).length for r in rivers or []) / 1000, 1),
                picture=picture(grid, kinds), seconds=round(time.monotonic() - started, 1))
     logger.info("Recover: %d squares in %.1fs", cols * rows, out["seconds"])
     return out
 
 
-__all__ = ["Grid", "TooLarge", "against", "build", "classify", "picture", "plan", "in_legal_amazon", "links", "patches",
+__all__ = ["Grid", "TooLarge", "against", "build", "classify", "picture", "old_strip", "plan", "reference",
+           "in_legal_amazon", "links", "patches",
            "summary", "usual_reserve", "vegetation_kind", "COLORS", "KINDS", "YEAR", "YEAR_LAW"]

@@ -37,6 +37,10 @@ GCP_PROJECT_ID = os.environ.get("CS_GCP_PROJECT_ID", "ee-leandromet")
 EE_SERVICE_ACCOUNT_JSON = os.environ.get("CS_EE_SERVICE_ACCOUNT_JSON", "")
 EE_SERVICE_ACCOUNT_FILE = os.environ.get("CS_EE_SERVICE_ACCOUNT_FILE", "")
 
+#: FBDS springs of the whole country (services/springs.py): an https address or a local file.
+SPRINGS_FILE = os.environ.get(
+    "CS_SPRINGS_FILE", "https://storage.googleapis.com/yvynation-bucket/camposcope/nascentes_fbds_v1.npz")
+
 #: GA4 Measurement ID, shared with the portal and the other three subdomains
 #: (same registrable domain umaterra.com.br, one unified property). Empty in
 #: local dev so testing never pollutes real traffic data.

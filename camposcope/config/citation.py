@@ -103,6 +103,19 @@ DATA_SOURCES = [
     ("Mapas base",
      "Esri World Imagery; OpenStreetMap contributors; Google.",
      "https://www.openstreetmap.org/copyright"),
+    ("FBDS — nascentes",
+     "Fundação Brasileira para o Desenvolvimento Sustentável — Mapeamento em Alta Resolução dos Biomas "
+     "Brasileiros, 1:25.000, 2013 a 2023. Só os pontos das nascentes, reunidos num arquivo. Base da página "
+     "«Recuperar».",
+     "https://geo.fbds.org.br"),
+    ("IBGE — rios",
+     "Bases cartográficas contínuas BC25, BC100 e BC250, a mais detalhada de cada estado. Base da página "
+     "«Recuperar».",
+     "https://www.ibge.gov.br/geociencias"),
+    ("Flora e Funga do Brasil",
+     "Jardim Botânico do Rio de Janeiro — lista oficial, lida no GBIF. Licença CC-BY 4.0. Plantas nativas da "
+     "página «Recuperar».",
+     "https://floradobrasil.jbrj.gov.br"),
 ]
 
 DATA_SOURCES_EN = [
@@ -164,6 +177,18 @@ DATA_SOURCES_EN = [
     ("Base maps",
      "Esri World Imagery; OpenStreetMap contributors; Google.",
      "https://www.openstreetmap.org/copyright"),
+    ("FBDS — springs",
+     "Fundação Brasileira para o Desenvolvimento Sustentável — high-resolution mapping of the Brazilian biomes, "
+     "1:25,000, 2013 to 2023. Only the spring points, gathered in one file. Used on the «Restore» page.",
+     "https://geo.fbds.org.br"),
+    ("IBGE — rivers",
+     "Continuous cartographic bases BC25, BC100 and BC250, the most detailed of each state. Used on the "
+     "«Restore» page.",
+     "https://www.ibge.gov.br/geociencias"),
+    ("Flora e Funga do Brasil",
+     "Rio de Janeiro Botanical Garden — official list, read from GBIF. CC-BY 4.0. Native plants of the "
+     "«Restore» page.",
+     "https://floradobrasil.jbrj.gov.br"),
 ]
 
 #: The attribution block of doc/04-data-sources.md §13, which every export

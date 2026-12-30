@@ -132,12 +132,12 @@ GO, RS e SE; 1:250.000 (2023) nos outros. A faixa é sempre de 30 m. No teste de
 Plantas só entram se a Flora e Funga do Brasil as dá como nativas do estado e do bioma, uma por gênero.
 Arbustos e capins aparecem no Pampa, Cerrado, Pantanal e Caatinga. Animais: famílias que comem frutos e espalham sementes.
 
-**O que ainda falta saber:** nascentes, e rios pequenos na maior parte do país.
+**O que ainda falta saber:** rios pequenos na maior parte do país, e nascentes onde o arquivo não chegou.
 O relevo do Copernicus inclui a copa das árvores.
 
 ## FBDS: vale a pena? (30/12/2026)
 
-Vale, começando pelas nascentes. Nada foi baixado: os números vêm da lista de arquivos e do tamanho deles.
+Vale, começando pelas nascentes. Os números abaixo vêm da lista de arquivos e do tamanho deles.
 
 - **Uso:** os metadados da FBDS dizem "Restrições Legais: Irrestrito". Não há licença com nome.
 - **Escala e datas:** 1:25.000, de 2013 a 2023, por município. A lista tem 5.481 municípios; 40 sorteados tinham todos a hidrografia.
@@ -151,8 +151,39 @@ Vale, começando pelas nascentes. Nada foi baixado: os números vêm da lista de
 | Santa Carmem | 318 | 525 |
 | Sinop | 333 | 769 |
 
-- **Limites:** a comparação é de quantidade, não de posição, e no CAR a mesma nascente pode aparecer em dois imóveis.
+- **Limites:** a tabela compara quantidades (posição mais abaixo), e no CAR a mesma nascente pode aparecer em dois imóveis.
   A densidade varia muito entre municípios (Urubici tem 11.522). Não achamos conferência em campo.
   A pasta HIDROGRAFIA de Alegrete (RS) não abriu com esse nome.
 
-**Próximas etapas:** nascentes da FBDS, PDF, partes declaradas do CAR.
+## Hoje e 2008 (30/12/2026)
+
+A proposta usa duas datas, como o Código Florestal: 22 de julho de 2008 e hoje. Lei lida no texto atualizado da Câmara.
+
+| Situação | Referência | Artigo |
+|---|---|---|
+| Mais de 4 módulos fiscais | percentual usual | 12 |
+| Até 4 módulos, abaixo do percentual em 2008 | vegetação de 2008 | 67 |
+| Até 4 módulos, acima do percentual em 2008 | percentual usual | 12 |
+
+- **Já faltava em 2008:** até 20 anos, um décimo a cada 2 anos, ou compensação (art. 66).
+- **Aberto depois de 2008:** sem autorização, parar o uso e começar a recuperar (art. 17). Entra inteiro nos dez anos, por escolha nossa: o prazo é do PRA de cada estado.
+- **Faixas com uso rural já em 2008:** rios 5, 8 ou 15 m (até 1, 2 e 4 módulos) e, acima de 4, de 20 a 100 m; contamos 20 m. Nascentes 15 m (art. 61-A). O limite de 10 % e 20 % (art. 61-B) é só citado.
+- **CRA:** só a vegetação acima do percentual, em qualquer tamanho de imóvel.
+- **Quadros:** entrou o tipo "aberto depois de 2008", em segundo lugar na ordem.
+- **Limites:** o MapBiomas tem um mapa para 2008 inteiro. Não mostra autorizações. Os módulos são os de hoje, e a lei olha os de 2008.
+- **Conferência:** 14 imóveis em cinco biomas; vegetação hoje, em 2008 e perda, refeitas direto nos pixels de 30 m. Diferença de até 6 ha nos imóveis de até 6.000 ha.
+
+## Nascentes: o arquivo (30/12/2026)
+
+- **Conteúdo:** 2.327.849 pontos de 2.329 municípios, em 9,4 MB. Completos: AC, AL, AM, AP, BA, CE, DF, ES, GO, MA, MG e MS. MT só em parte (53). Os outros 14 estados ainda não.
+- **Por que parou:** o servidor da FBDS deixou de responder às 15h45, depois de umas 2.300 pastas com seis pedidos ao mesmo tempo. Paramos. Retomar devagar, um pedido por vez.
+- **Município fora do arquivo:** a página diz isso e deixa as nascentes fora da conta.
+- **Onde fica:** `gs://yvynation-bucket/camposcope/nascentes_fbds_v1.npz` (`CS_SPRINGS_FILE`). Arquivo novo, nome novo (`_v2`).
+- **Como refazer:** `dados/01_reference/fbds_nascentes/scripts/`: `baixar.py` continua de onde parou; `empacotar.py` monta o arquivo.
+- **Posição, contra as nascentes declaradas no CAR:** com ponto da FBDS a até 50 m, 29 % em Alta Floresta e 26 % em Canarana; a até 200 m, 59 % e 57 % (por acaso seriam 14 % e 6 %). O ponto é uma pista, não o lugar exato.
+
+## PDF (30/12/2026)
+
+`services/recover_report.py`, com o mesmo modelo do relatório do imóvel. Usa as frases prontas da página, então os dois dizem o mesmo.
+
+**Próximas etapas:** nascentes dos outros estados, partes declaradas do CAR.

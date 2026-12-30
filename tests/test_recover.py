@@ -2,15 +2,19 @@
 
 import base64
 import re
+import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
+import shapely
 from pyproj import Transformer
 from shapely.geometry import box
 from shapely.ops import transform
 
 from camposcope.services import recover as R
 from camposcope.services import recover_species as Sp
+from camposcope.services import springs
 from camposcope.translations import en, pt
 
 
@@ -49,7 +53,7 @@ def grid(native, mine=None, river=None):
     none = np.zeros_like(native)
     return R.Grid(x0=x0, y1=y1, crs=R.sirgas_utm(-57, -12.6), geom=box(x0, y1 - rows * 100, x0 + cols * 100, y1),
                   inside=np.ones_like(native) if mine is None else np.asarray(mine, float), native=native,
-                  native_2008=native, steep=none, sloping=none,
+                  native_2008=native, lost=none, steep=none, sloping=none, strip_old=none,
                   strip=none if river is None else np.asarray(river, float))
 
 
@@ -85,14 +89,45 @@ def test_hectares_are_by_area_and_the_plan_never_uses_more_than_there_is():
     assert s["strip_ha"] == s["strip_open_ha"] == pytest.approx(2.7)
     below = R.against(81.0, 12.0, 80)
     assert not below["above"] and below["gap_ha"] == pytest.approx(-52.8)
-    steps = R.plan(s["rows"], below["gap_ha"])
+    steps = R.plan(s["rows"], -below["gap_ha"], 0)
     assert [x["from"] for x in steps] == [1, 3, 5, 7, 9]
     assert sum(x["ha"] for x in steps) == pytest.approx(26.4, abs=0.3)          # ten years: half
     assert steps[0]["parts"][0]["kind"] == R.RIVER
     for kind in (R.RIVER, R.LINK, R.EDGE):
         used = sum(p["ha"] for x in steps for p in x["parts"] if p["kind"] == kind)
         assert used <= next(r["ha"] for r in s["rows"] if r["kind"] == kind) + 0.3
-    assert {p["kind"] for x in R.plan(s["rows"], 5.0) for p in x["parts"]} <= {R.RIVER, R.LINK}
+    assert {p["kind"] for x in R.plan(s["rows"], 0, 0) for p in x["parts"]} <= {R.RIVER, R.LINK}
+
+
+@pytest.mark.parametrize("now, then, modules, target, before, after", [
+    (30, 40, 10, 80, 40, 10),       # large: the percentage; 40 were missing in 2008, 10 went after it
+    (50, 90, 10, 80, 0, 30),        # large, above it in 2008: all that is missing came later
+    (60, 40, 10, 80, 20, 0),        # large, and some grew back
+    (30, 40, 4, 40, 0, 10),         # up to 4 modules: the vegetation of 2008
+    (45, 40, 3, 40, 0, 0),
+    (70, 90, 2, 80, 0, 10),         # up to 4 modules but above the percentage in 2008: the percentage
+    (30, 40, 0, 80, 40, 10),        # modules unknown: the percentage
+])
+def test_what_is_missing_is_told_apart_by_2008(now, then, modules, target, before, after):
+    r = R.reference(100, now, then, 80, modules)
+    assert (r["target_ha"], r["missing_2008"], r["missing_after"]) == (target, before, after)
+    assert r["missing_ha"] == before + after == max(0, target - now)
+
+
+def test_the_plan_takes_what_was_cleared_after_2008_whole():
+    rows = [{"kind": k, "ha": 100.0} for k in R.KINDS]
+    steps = R.plan(rows, 40, 10)
+    assert [s["ha"] for s in steps] == [6.0] * 5            # a tenth of 40 and a fifth of 10
+    assert [s["ha"] for s in R.plan(rows, 1, 0, strips=20)] == [4.0] * 5
+    assert [R.old_strip(m)[0] for m in (0.5, 1.5, 4, 4.1)] == [5, 8, 15, 20]
+
+
+def test_squares_cleared_after_2008_come_before_the_links():
+    g = grid(two_patches(5))
+    g.native_2008 = g.native.copy()
+    g.native_2008[4, 2:5] = 1
+    kinds = R.classify(g)
+    assert (kinds == R.KINDS.index(R.RECENT)).sum() == 3 and (kinds == R.KINDS.index(R.LINK)).any()
 
 
 def test_share_inside_measures_the_area():
@@ -162,3 +197,58 @@ def test_rivers_fall_back_to_the_country_map(monkeypatch):
     assert R._fetch_rivers((0, 0, 1, 1), "RJ") == (["line"], 250) and len(asked) == 2
     assert R._fetch_rivers((0, 0, 1, 1), "SC") == (["line"], 25)
     assert R._fetch_rivers((0, 0, 1, 1), "BA") == (["line"], 250)
+
+
+def test_springs_are_read_from_the_packed_file(tmp_path, monkeypatch):
+    lon, lat = np.array([-43.101, -43.099, -43.0501]), np.array([-22.201, -22.199, -22.3])
+    gx, gy = np.floor((lon + 180) * 10).astype(int), np.floor((lat + 90) * 10).astype(int)
+    xy = np.round(np.c_[(lon + 180) * 10 - gx, (lat + 90) * 10 - gy] * 65535).astype("u2")
+    key = gy * 3600 + gx
+    order = np.argsort(key, kind="stable")
+    cells, starts = np.unique(key[order], return_index=True)
+    np.savez_compressed(tmp_path / "s.npz", cells=cells, starts=np.r_[starts, 3], xy=xy[order],
+                        municipalities=np.array([3303906]))
+    monkeypatch.setattr(springs, "SPRINGS_FILE", str(tmp_path / "s.npz"))
+    monkeypatch.setattr(springs, "_data", None)
+    found = springs.inside(-43.11, -22.21, -43.09, -22.19)
+    assert found == pytest.approx(np.array([[-43.101, -22.201], [-43.099, -22.199]]), abs=2e-6)
+    assert len(springs.inside(-50, -10, -49.9, -9.9)) == 0
+    assert springs.covers("3303906", found[:0]) and not springs.covers("5103403", found)
+    assert springs.covers("", found) and not springs.covers("", found[:0])
+    monkeypatch.setattr(springs, "_data", None)
+
+
+@pytest.mark.parametrize("lang", ["pt", "en"])
+@pytest.mark.parametrize("square", [False, True])
+def test_the_file_says_what_the_page_says(lang, square):
+    sys.path.insert(0, str(Path(__file__).parent))
+    from test_report import IMOVEL, SQUARE
+
+    from camposcope import report_kit as rk
+    from camposcope.services import recover_report as F
+    from camposcope.translations import get_translations
+
+    t = get_translations(lang)
+    g = grid(two_patches(5))
+    picture = R.picture(g, R.classify(g))
+    geom = shapely.geometry.mapping(transform(Transformer.from_crs(g.crs, 4326, always_xy=True).transform, g.geom))
+    kinds = [{"name": t["rec_kind_native"], "color": "#1b7837", "squares": "12", "ha": "12,0"}]
+    view = dict(native="N1", native_2008="N2", change="CH", reference="REF", result="RES", law_2008="L8", law_after="LA", strip_2008="ST8",
+                chosen="80 %", dates=[{"what": "x", "then": "1", "now": "2"}], usual="U", why="W", chosen_usual=True, compare="C", above=True, mark="80 %",
+                small=False, kinds=kinds, springs="SPRINGS", rivers="RIVERS", strip="", steep="STEEP",
+                protect_note="P", steps=[{"years": "1", "what": "x", "ha": "2 ha"}], steps_note="S")
+    species = dict(where="WHERE", open="", none=False, small=[], animals=[],
+                   tree=[{"name": "Inga vera", "common": "", "records": "3"}])
+    frame = F.MapView.from_geojson([geom], "full")
+    figure = rk.MapFigure(rk.MapComposition(view=frame, overlays=[F.squares_on(frame, picture)]), "map")
+    zones_geojson = {"features": [{"geometry": geom, "properties": {"role": "property"}}]}
+    rep = F.build(view=view, species=species, figure=figure, t=t, lang=lang, imovel=SQUARE if square else IMOVEL,
+                  zones=[], zones_geojson=zones_geojson, area_calculada_ha=81.0)
+    keys = [s.key for s in rep.sections]
+    assert keys[:3] == ["disclosure", "identification", "native"] and keys[-1] == "sources"
+    assert ("reserve" in keys, "cra" in keys, "steps" in keys) == (not square,) * 3
+    assert t["rec_notice"] in [b.text for b in rep.blocks() if isinstance(b, rk.Callout)]
+    texts = [b.text for b in rep.blocks() if isinstance(b, rk.Paragraph)]
+    assert {"N1", "SPRINGS", "RIVERS", "WHERE"} <= set(texts)
+    assert rk.render_pdf(rep).startswith(b"%PDF") and b"SPRINGS" in rk.render_html(rep)
+    assert F.filename(IMOVEL, "pdf").startswith("camposcope_recuperar_")

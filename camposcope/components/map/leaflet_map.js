@@ -858,6 +858,13 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
           // The search pin (state SearchMixin.search_pin): a geocoded address
           // or postcode, not an analysis point — blue and larger, so it never
           // reads as the orange/red selection markers.
+          // A mapped spring (state/_recover.py), beside the squares of its protected circle.
+          if (props.role === "spring") {
+            return L.circleMarker(latlng, {
+              pane: "nmOverlays", radius: 4, color: "#ffffff", weight: 1.5,
+              fillColor: "#00c2ff", fillOpacity: 1, interactive: false,
+            });
+          }
           if (props.role === "search_pin") {
             return L.circleMarker(latlng, {
               pane: "nmOverlays",

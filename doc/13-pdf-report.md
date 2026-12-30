@@ -704,3 +704,10 @@ Notes from the build:
 - The multi-stage Sankey, until it has a UI and a provenance.
 - Reports over many properties (non-goal, [01](01-premises.md) §4).
 - A per-chart "include in report" toggle.
+
+## Recuperar report (30/12/2026)
+
+`services/recover_report.py` lays the `/recuperar` page out with the same kit, cover and identification as the
+property report. It is a separate file on purpose: the property report never speaks of the legal reserve or of
+biomes (§9), while this page compares hectares with the usual percentage, as decided in D9 and doc/15. Its own
+word check is in `tests/test_recover.py`.
