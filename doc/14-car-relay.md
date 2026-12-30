@@ -27,10 +27,14 @@ The app stays in `us-west1`, with its domain and its open connections untouched.
 - The destination is fixed. Only `GetFeature` on a CAR layer, with a filter, is accepted.
 - Only the app's service account can call it (Cloud Run checks an identity token).
 - It stores nothing and does not log queries.
-- The map layer (WMS) does **not** use it. The visitor's browser loads that layer, so it
-  appears only for visitors in Brazil.
+- The map layer (WMS) also passes through it: the browser asks Camposcope (`/_car_map.png`,
+  `services/car_tiles.py`), which asks the relay. Only 256-pixel squares, inside Brazil, from
+  zoom 8. Five at a time per copy of the app, kept in memory (64 MB) and for a day in the browser.
+  **Written and tested with a stand-in server on 30 December 2026; the relay online does not
+  have it yet.** Update the relay (step 1) *before* publishing the app: with the old relay,
+  the CAR layer would disappear for everybody.
 
-A property opened in Camposcope is therefore visible from any country. The CAR limits are
+Properties and the CAR layer are therefore visible from any country. The CAR limits are
 public data, but the block may be a choice of the agency: ask the MGI/SFB for official access.
 
 ## Deploy
@@ -39,7 +43,7 @@ public data, but the block may be a choice of the agency: ask the MGI/SFB for of
 
 ```bash
 gcloud builds submit relay --tag gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet
-gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --max-instances 1 --memory 512Mi --concurrency 8 --timeout 60
+gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --max-instances 1 --memory 512Mi --concurrency 16 --timeout 60
 ```
 
 2. Let only Camposcope call it:

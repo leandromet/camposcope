@@ -240,22 +240,24 @@ _METADATA_IDENTITY = (
     "service-accounts/default/identity"
 )
 _relay_token: Tuple[str, float] = ("", 0.0)
+_relay_token_lock = threading.Lock()
 
 
 def _relay_headers() -> Dict[str, str]:
     """Proof, for the relay, that the caller is this app.
 
     Cloud Run checks a Google identity token that lasts an hour; it is reused
-    for 50 minutes. Called under ``_LOCK``, so one thread at a time.
+    for 50 minutes.
     """
     global _relay_token
-    token, expires = _relay_token
-    if time.time() >= expires:
-        r = requests.get(_METADATA_IDENTITY, params={"audience": SICAR_RELAY},
-                         headers={"Metadata-Flavor": "Google"}, timeout=5)
-        r.raise_for_status()
-        token = r.text.strip()
-        _relay_token = (token, time.time() + 3000)
+    with _relay_token_lock:
+        token, expires = _relay_token
+        if time.time() >= expires:
+            r = requests.get(_METADATA_IDENTITY, params={"audience": SICAR_RELAY},
+                             headers={"Metadata-Flavor": "Google"}, timeout=5)
+            r.raise_for_status()
+            token = r.text.strip()
+            _relay_token = (token, time.time() + 3000)
     return {"Authorization": f"Bearer {token}"}
 
 
@@ -530,6 +532,10 @@ def list_in_municipio(
 # --------------------------------------------------------------------------- #
 # 5. The WMS context layer  (doc/05 §5.5)
 # --------------------------------------------------------------------------- #
+#: The app's own address for the CAR images. Leaflet talks WMS to it as usual.
+TILE_PATH = "/_car_map.png"
+
+
 def wms_layer_spec(uf: str, *, opacity: float = 0.6) -> Dict[str, Any]:
     """Leaflet ``L.tileLayer.wms`` options for one UF's registrations.
 
@@ -537,7 +543,9 @@ def wms_layer_spec(uf: str, *, opacity: float = 0.6) -> Dict[str, Any]:
     the context layer is WMS and not WFS.
     """
     return {
-        "url": SICAR_WMS,
+        # With the relay on, the app itself serves the images (car_tiles.py), so
+        # the layer also appears for visitors outside Brazil.
+        "url": TILE_PATH if SICAR_RELAY else SICAR_WMS,
         "layers": vocab.layer_for_uf(uf),
         "format": "image/png",
         "transparent": True,

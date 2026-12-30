@@ -5,7 +5,7 @@ timeout from us-west1, HTTP 200 from southamerica-east1). The app stays where it
 is; this service runs in São Paulo and passes on the few queries the app makes.
 
 It is not an open proxy. The destination is fixed, only property queries that
-carry a filter are accepted, nothing is stored, and Cloud Run lets in only the
+carry a filter and 256-pixel map images are accepted, nothing is stored, and Cloud Run lets in only the
 app's own service account (deploy it with --no-allow-unauthenticated).
 Standard library only.
 """
@@ -22,6 +22,10 @@ UPSTREAM = os.environ.get("UPSTREAM", "https://geoserver.car.gov.br/geoserver/si
 TIMEOUT_S = 55
 MAX_BYTES = 30_000_000
 AGENT = "Camposcope-relay/1.0 (+https://github.com/leandromet/camposcope)"
+WMS = os.environ.get("UPSTREAM_WMS", "https://geoserver.car.gov.br/geoserver/sicar/wms")
+TILE = re.compile(r"^/tile/([a-z]{2})/(\d{1,2})/(\d{1,7})/(\d{1,7})\.png$")
+MIN_ZOOM, MAX_ZOOM = 8, 22
+HALF = 20037508.342789244          # half the width of the web map, in metres
 LAYER = re.compile(r"^sicar:sicar_imoveis_[a-z]{2}$")
 ALLOWED = {
     "service", "version", "request", "outputformat", "srsname", "typename", "typenames",
@@ -54,6 +58,27 @@ def refusal(params) -> str:
     return ""
 
 
+def tile_query(path: str) -> str:
+    """The WMS query for one map square, or '' when the path is not one.
+
+    The relay builds the query itself, so a caller chooses only the state and
+    the square: no other layer, size or style can be asked for.
+    """
+    m = TILE.match(path)
+    if not m:
+        return ""
+    uf, z, x, y = m[1], int(m[2]), int(m[3]), int(m[4])
+    if not (MIN_ZOOM <= z <= MAX_ZOOM and x < 2 ** z and y < 2 ** z):
+        return ""
+    side = 2 * HALF / 2 ** z
+    west, north = -HALF + x * side, HALF - y * side
+    return urlencode({
+        "service": "WMS", "version": "1.1.1", "request": "GetMap",
+        "layers": f"sicar:sicar_imoveis_{uf}", "styles": "", "format": "image/png",
+        "transparent": "true", "width": 256, "height": 256, "srs": "EPSG:3857",
+        "bbox": f"{west},{north - side},{west + side},{north}"})
+
+
 class Handler(BaseHTTPRequestHandler):
     server_version, sys_version = "relay", ""
 
@@ -66,16 +91,23 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         url = urlsplit(self.path)
+        if url.path.startswith("/tile/"):
+            query = tile_query(url.path)
+            if not query or url.query:
+                return self.reply(400, b"not a map square")
+            return self.forward(f"{WMS}?{query}", 25)
         if url.path != "/ows":
             return self.reply(404, b"not found")
         params = parse_qsl(url.query, keep_blank_values=True)
         why = refusal(params)
         if why:
             return self.reply(400, why.encode())
-        req = urllib.request.Request(f"{UPSTREAM}?{urlencode(params)}", headers={
-            "User-Agent": AGENT, "Accept": "application/json, application/xml;q=0.8"})
+        self.forward(f"{UPSTREAM}?{urlencode(params)}", TIMEOUT_S)
+
+    def forward(self, target, timeout):
+        req = urllib.request.Request(target, headers={"User-Agent": AGENT, "Accept": "*/*"})
         try:
-            with urllib.request.urlopen(req, timeout=TIMEOUT_S, context=self.server.tls) as r:
+            with urllib.request.urlopen(req, timeout=timeout, context=self.server.tls) as r:
                 body, status, kind = r.read(MAX_BYTES + 1), r.status, r.headers.get("Content-Type")
         except urllib.error.HTTPError as e:
             body, status, kind = e.read(MAX_BYTES), e.code, e.headers.get("Content-Type")

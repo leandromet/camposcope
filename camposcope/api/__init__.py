@@ -30,6 +30,7 @@ from ..canada.services import pmbc
 from ..canada.services import gbif as gbif_ca
 from ..config.settings import BRAZIL_BBOX
 from ..services import biomes
+from ..services import car_tiles
 from ..services import demonstracao
 from ..services import gbif
 from ..services import sicar
@@ -263,6 +264,17 @@ async def demonstracao_ca_json(request: Request) -> Response:
     return JSONResponse(payload, headers={"Cache-Control": "public, max-age=600"})
 
 
+async def car_map_png(request: Request) -> Response:
+    """One 256-pixel image of the CAR limits, through the São Paulo relay."""
+    square = car_tiles.parse(request.query_params)
+    if square is None:
+        return Response(status_code=400)
+    body = await car_tiles.fetch(square)
+    if body is None:                       # busy, or the CAR server did not answer
+        return Response(status_code=503, headers={"Cache-Control": "no-store"})
+    return Response(body, media_type="image/png", headers={"Cache-Control": _CACHE_CONTROL})
+
+
 async def healthz(request: Request) -> Response:
     return JSONResponse({"status": "ok"})
 
@@ -288,6 +300,8 @@ def register(app) -> None:
     api.add_route(gbif_ca.GEOJSON_PATH, gbif_ca_geojson, methods=["GET"])
     api.add_route(demonstracao.ROTA, demonstracao_json, methods=["GET"])
     api.add_route(demonstracao_ca.ROTA, demonstracao_ca_json, methods=["GET"])
+    if car_tiles.enabled():
+        api.add_route(sicar.TILE_PATH, car_map_png, methods=["GET"])
     api.add_route("/healthz", healthz, methods=["GET"])
     logger.info("Registered backend routes %s, %s, %s, %s, %s, %s, %s, %s, /healthz",
                 biomes.GEOJSON_PATH,
