@@ -26,6 +26,7 @@
 
 \usepackage{graphicx}
 \usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
 \usepackage{xcolor}
 \usepackage{hyperref}
 
@@ -93,9 +94,13 @@
 \newcommand{\shotcap}[1]{{\scriptsize\textcolor{csGrass}{\textbf{#1}}}}
 
 \title{Camposcope}
-\subtitle{O que o CAR diz sobre o imóvel, e o que aconteceu na terra}
+\subtitle{Entender o CAR antes de corrigir}
 \author{Leandro Meneguelli Biondo}
-\date{Novembro de 2026}
+\date{Janeiro de 2027}
+
+\newcommand{\falta}[1]{\colorbox{csOrange}{\textcolor{black}{\bfseries [#1]}}}
+\newcommand{\num}[1]{{\fontsize{30}{32}\selectfont\bfseries\textcolor{csGrass}{#1}\par}}
+\newcommand{\fonte}[1]{{\tiny\textcolor{umMuted}{#1}\par}}
 
 \begin{document}
 
@@ -108,142 +113,184 @@
   \vfill
   {\usebeamerfont{title}\bfseries\color{white} Camposcope\par}
   \smallskip
-  {\large\textcolor{csSurface}{O que o CAR diz sobre o imóvel,\\
-   e o que aconteceu na terra}\par}
+  {\large\textcolor{csSurface}{Entender o CAR antes de corrigir}\par}
 
   \medskip
   \mbribbon
 
   \medskip
-  {\footnotesize\textcolor{white}{Leandro Meneguelli Biondo}\par
-   \scriptsize\textcolor{csSurface}{Desafio InovaCAR \quad·\quad
-   uma aplicação do portal UmaTerra \quad·\quad Novembro de 2026}\par}
-
-  \medskip
-  \chip{csOrange}{o imóvel}\quad
-  \chip{csRing}{os vizinhos}\quad
-  \chip{umAccent}{umaterra.com.br}
+  {\footnotesize\textcolor{white}{Leandro Meneguelli Biondo e equipe}\par
+   \scriptsize\textcolor{csSurface}{InovaCAR, Desafio 1: retificação do CAR
+   \quad·\quad Janeiro de 2027}\par}
   \vfill
 \end{frame}
 }
 
 %================================================ 2 · O PROBLEMA
-\begin{frame}{O ponto em que o produtor trava}
+\begin{frame}{O produtor trava antes de corrigir}
   \begin{columns}[T]
-    \column{0.52\textwidth}
-    \begin{itemize}
-      \item O CAR é \alert{autodeclaratório}: um polígono desenhado e
-            registrado --- não é levantamento, título nem prova de posse.
-      \item Para retificar, o produtor precisa ver \textbf{o que o cadastro
-            registra} e \textbf{o que a terra mostra}, lado a lado.
-      \item As peças existem, mas estão espalhadas: SICAR, MapBiomas,
-            imagens de satélite, a data de 22/07/2008 do Código Florestal.
-    \end{itemize}
+    \column{0.46\textwidth}
+    \num{600 mil}
+    {\footnotesize é o número aproximado de cadastros já analisados à espera de resposta do produtor\par}
+    \bigskip
+    \num{mais de 80\,\%}
+    {\footnotesize dos cadastros são de imóveis de até 4 módulos fiscais\par}
+    \bigskip
+    \fonte{Fonte: briefing do InovaCAR (dados do SFB). Valores aproximados.}
 
-    \begin{block}{A proposta}
-      \footnotesize Juntar tudo em uma tela, a partir do código do imóvel --- sem
-      cadastro, sem instalar nada, sem saber SIG.
+    \column{0.48\textwidth}
+    \begin{block}{O que falta}
+      \small Saber, em palavras simples:
+      \begin{itemize}
+        \item o que está no meu cadastro?
+        \item o que eu preciso conferir?
+        \item aonde eu vou para corrigir?
+      \end{itemize}
     \end{block}
-
-    \column{0.45\textwidth}
-    \shot[0.92\linewidth]{camposcope.jpg}
-
-    \smallskip
-    \shotcap{Uma caixa de busca}\\
-    {\scriptsize Código CAR, coordenada, município ou lugar. Os imóveis do
-    CAR aparecem no mapa a partir do zoom 8.}
   \end{columns}
 \end{frame}
 
-%================================================ 3 · O IMÓVEL
-\begin{frame}{Um imóvel em Canarana/MT}
-  \begin{columns}[T]
-    \column{0.36\textwidth}
-    \footnotesize
-    \begin{itemize}
-      \item \textbf{Ficha do CAR como consta:} condição \emph{Em análise},
-            inscrito em 23/02/2021.
-      \item \textbf{Área declarada × área do polígono:}
-            19.056,05 × 19.054,98~ha.
-      \item \textbf{Sobreposições} com vizinhos mostradas, não dissolvidas.
-      \item \textbf{Anéis} de 500~m, 2~km e 5~km: o entorno como comparação.
-      \item \textbf{MapBiomas desde 1985}, transições e perda florestal
-            \textbf{antes e depois da inscrição}.
-    \end{itemize}
-
-    \column{0.61\textwidth}
-    \shot{camposcope-2.jpg}
-
-    \smallskip
-    \shotcap{Aba Validação --- SPOT 2008 × MapBiomas 2008}\\
-    {\scriptsize Uma cortina entre a imagem de 2008, perto do marco do Código
-    Florestal, e a classificação do mesmo ano.}
-  \end{columns}
-\end{frame}
-
-%================================================ 4 · O RELATÓRIO
-\begin{frame}{Do mapa para o papel}
-  \begin{columns}[T]
-    \column{0.44\textwidth}
-    \begin{itemize}
-      \item Relatório em \textbf{PDF} e HTML, com planilha e GeoJSON.
-      \item Identificação e localização na abertura; depois mapas, gráficos
-            e tabelas, cada um com um parágrafo que \textbf{descreve}.
-      \item O aviso de \alert{autodeclaração} vem na primeira página.
-      \item A \textbf{fonte e a data de consulta} de cada dado no final.
-    \end{itemize}
-
-    \begin{block}{Para quê}
-      \footnotesize Levar para a conversa com o técnico de extensão ou com o órgão
-      estadual, com as fontes à vista.
-    \end{block}
-
-    \column{0.53\textwidth}
+%================================================ 3 · O CARTÃO
+\begin{frame}{No celular: o que conferir no cadastro}
+  \begin{columns}[c]
+    \column{0.43\textwidth}
     \centering
-    \shot[0.48\linewidth]{relatorio_cs_p1.png}\hfill
-    \shot[0.48\linewidth]{relatorio_cs_mapas.jpg}
+    \shot[0.93\linewidth]{cartao.jpg}
 
-    \smallskip
-    \shotcap{Imóvel em Divisa Nova/MG --- 7 páginas}
+    \column{0.51\textwidth}
+    \begin{itemize}
+      \setlength{\itemsep}{0.7em}
+      \item Basta o \textbf{código do imóvel}. Sem conta e sem instalar.
+      \item Cada ponto diz \textbf{o que o cadastro mostra} e \textbf{o que fazer}.
+      \item Vizinhos por cima do desenho, tamanho da terra, situação e etapa da análise.
+      \item No fim, os \textbf{caminhos oficiais} para corrigir.
+      \item \alert{Não dá nota nem parecer.} Quem decide é o órgão ambiental.
+    \end{itemize}
   \end{columns}
 \end{frame}
 
-%================================================ 5 · POR QUE DÁ PARA ADOTAR
+%================================================ 4 · A FOLHA
+\begin{frame}{No papel: uma folha para levar ao técnico}
+  \begin{columns}[c]
+    \column{0.40\textwidth}
+    \centering
+    \shot[0.80\linewidth]{folha.jpg}
+
+    \column{0.54\textwidth}
+    \begin{itemize}
+      \setlength{\itemsep}{0.7em}
+      \item Mapa, pontos a conferir e passos para corrigir.
+      \item Serve \textbf{sem internet}: imprimir ou guardar no celular.
+      \item O código QR abre o mesmo imóvel na tela do técnico, do sindicato ou
+            da cooperativa.
+      \item Traz a data da consulta e o aviso de que o CAR é declarado.
+    \end{itemize}
+    \medskip
+    \fonte{Exemplo com código e município trocados.}
+  \end{columns}
+\end{frame}
+
+%================================================ 5 · 2008
+\begin{frame}{A terra em 2008, com a data da foto}
+  \begin{columns}[T]
+    \column{0.33\textwidth}
+    \centering
+    \shot{terra_2008.jpg}
+    \shotcap{22/05 a 11/06/2008}
+
+    \column{0.33\textwidth}
+    \centering
+    \shot{terra_hoje.jpg}
+    \shotcap{Imagem recente}
+
+    \column{0.28\textwidth}
+    \begin{itemize}
+      \item \textbf{22/07/2008} é a data de corte do Código Florestal.
+      \item O aplicativo diz se a foto é de \textbf{antes ou depois}.
+      \item Ajuda a lembrar. Não classifica a área.
+    \end{itemize}
+  \end{columns}
+  \medskip
+  \fonte{Imagens: Google LLC, Brazil Forest Imagery Dataset 2008, feito com imagens SPOT (CNES);
+  contém dados Copernicus Sentinel modificados (2024--2026).}
+\end{frame}
+
+%================================================ 6 · INTEGRAÇÃO
+\begin{frame}{Proposta: um módulo do Meu Imóvel Rural}
+  \centering
+  \begin{tikzpicture}[
+      caixa/.style={rounded corners=3pt, align=center, font=\footnotesize,
+                    text width=2.6cm, minimum height=1.75cm, inner sep=4pt},
+      seta/.style={-{Stealth[length=3mm]}, line width=1.2pt, csOrange!85!black}]
+    \node[caixa, fill=umSurface, draw=umAccent] (a) {\textbf{Notificação}\\ou Meu\\Imóvel Rural};
+    \node[caixa, fill=csGrass, text=white, right=0.75cm of a] (b) {\textbf{Camposcope}\\abre no\\imóvel certo};
+    \node[caixa, fill=csGrass, text=white, right=0.75cm of b] (c) {\textbf{Cartão e folha}\\o que conferir};
+    \node[caixa, fill=umSurface, draw=umAccent, right=0.75cm of c] (d) {\textbf{Canal oficial}\\a correção é feita ali};
+    \draw[seta] (a)--(b); \draw[seta] (b)--(c); \draw[seta] (c)--(d);
+  \end{tikzpicture}
+
+  \bigskip
+  \begin{minipage}{0.86\textwidth}
+    \begin{itemize}
+      \item O endereço com o código do CAR \textbf{já funciona}.
+      \item A ligação com o Meu Imóvel Rural é \textbf{proposta} para a aceleração, junto com o MGI.
+      \item O aplicativo não lê a notificação e não envia a correção.
+    \end{itemize}
+  \end{minipage}
+\end{frame}
+
+%================================================ 7 · ADOTAR
 \begin{frame}{Por que dá para adotar}
   \begin{columns}[T]
-    \column{0.48\textwidth}
-    \textcolor{csGrass}{\textbf{Já funciona, no Brasil inteiro}}
+    \column{0.47\textwidth}
+    \textcolor{csGrass}{\textbf{Aberto}}
     \begin{itemize}
-      \item Consulta o GeoServer público do SICAR em todas as UFs, com
-            cache: \textbf{uma requisição por gesto}, sem sobrecarregar o SFB.
-      \item Bases nacionais e globais: MapBiomas, IBGE, Hansen, ESA CCI,
-            Sentinel-2, Landsat, SPOT 2008.
+      \item Código GPL~v3: cada órgão pode instalar e adaptar.
+      \item Lê o serviço público do Sicar, em todos os estados.
+    \end{itemize}
+    \medskip
+    \textcolor{csGrass}{\textbf{Acessível}}
+    \begin{itemize}
+      \item Revisto pela WCAG~2.2~AA, com programa e só com teclado.
+      \item Próximo passo: leitor de tela e pessoas que o usam.
     \end{itemize}
 
-    \textcolor{csGrass}{\textbf{Não emite parecer}}
+    \column{0.47\textwidth}
+    \textcolor{csGrass}{\textbf{Custo claro}}
     \begin{itemize}
-      \item Informa para o produtor retificar com autonomia; a análise
-            continua com o órgão.
+      \item Hoje, cerca de \textbf{US\$ 120 por mês} para os quatro aplicativos do portal.
+      \item Em uso por órgão público, as análises pedem licença do Google Earth Engine:
+            só por uso ou a partir de US\$ 500 por mês.
+      \item O cartão e a folha \textbf{não precisam} dessas análises.
+    \end{itemize}
+  \end{columns}
+  \vfill
+  \fonte{Preços: cloud.google.com/earth-engine/pricing, lido em 30/12/2026. Custo atual: conta do portal UmaTerra.}
+\end{frame}
+
+%================================================ 8 · EQUIPE
+\begin{frame}{Quem faz e o que vem depois}
+  \begin{columns}[T]
+    \column{0.47\textwidth}
+    \textcolor{csGrass}{\textbf{Equipe}}
+    \begin{itemize}
+      \item \textbf{Leandro Meneguelli Biondo}: desenvolvimento e mapas
+      \item \falta{nome: papel}
+      \item \falta{nome: papel}
     \end{itemize}
 
-    \column{0.48\textwidth}
-    \textcolor{csGrass}{\textbf{Custo baixo e aberto}}
-    \begin{itemize}
-      \item Escala até zero: sem uso, sem custo de servidor.
-      \item Sem base própria para manter: tudo calculado sob demanda.
-      \item Código \textbf{GPL~v3}, resultados \textbf{CC~BY~4.0}: o órgão
-            pode hospedar e adaptar.
-    \end{itemize}
-
-    \textcolor{csGrass}{\textbf{Parte de uma família}}
-    \begin{itemize}
-      \item Mesmo motor do Yvynation, Naturametrics e muda-clima, no portal
-            \textbf{UmaTerra}.
-    \end{itemize}
+    \column{0.47\textwidth}
+    \textcolor{csGrass}{\textbf{Na aceleração, de março a junho}}
+    \begin{enumerate}
+      \item Testar com produtores e técnicos.
+      \item Testar com leitor de tela.
+      \item Ligar ao Meu Imóvel Rural, com o MGI.
+      \item Revisar os textos com quem usa.
+    \end{enumerate}
   \end{columns}
 \end{frame}
 
-%================================================ 6 · ENCERRAMENTO
+%================================================ 9 · ENCERRAMENTO
 {
 \setbeamercolor{background canvas}{bg=csDark}
 \setbeamercolor{normal text}{fg=white}
@@ -251,7 +298,7 @@
 \begin{frame}[plain]
   \vfill
   \centering
-  {\Large\bfseries\color{white} Ver a terra antes de corrigir o mapa.\par}
+  {\Large\bfseries\color{white} Primeiro entender. Depois corrigir.\par}
 
   \bigskip
   \mbribbon
@@ -259,14 +306,9 @@
   \bigskip
   {\large\href{https://camposcope.umaterra.com.br/?lang=pt}%
     {\textcolor{csOrange}{\textbf{camposcope.umaterra.com.br}}}\par}
-  \smallskip
-  {\footnotesize\href{https://umaterra.com.br/}{\textcolor{csSurface}{umaterra.com.br}}
-   \quad·\quad \textcolor{csSurface}{Leandro Meneguelli Biondo}\par}
 
   \bigskip
-  {\tiny\textcolor{csSurface}{CAR/SICAR (SFB) · MapBiomas · Hansen/UMD · ESA CCI ·
-   Copernicus · USGS · Google (SPOT 2008) · IBGE · OpenStreetMap ·
-   Google Earth Engine}\par}
+  {\tiny\textcolor{csSurface}{Dados: CAR/Sicar (SFB) · Google (SPOT 2008) · Copernicus · MapBiomas · IBGE}\par}
   \vfill
 \end{frame}
 }

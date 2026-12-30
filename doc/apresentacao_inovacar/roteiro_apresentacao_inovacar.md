@@ -1,81 +1,86 @@
-# Camposcope — roteiro de leitura (InovaCAR, ~3 minutos)
+# Camposcope: roteiros dos dois vídeos (InovaCAR)
 
-Texto para ler em voz alta enquanto passam os slides de
-[camposcope_inovacar_ptbr.tex](camposcope_inovacar_ptbr.tex). São cerca de 420 palavras,
-o que dá perto de 3 minutos em ritmo calmo. As marcas **[slide N]** indicam quando
-avançar. O vídeo do protótipo já foi mostrado; o texto se apoia nele em vez de repeti-lo.
+O edital pede **dois vídeos em mp4, de até 3 minutos cada**: o da apresentação (pitch) e o do
+protótipo. O que passar de 3 minutos não é visto. Revisto em 30/12/2026.
 
----
+## 1. Vídeo da apresentação
+
+Texto para ler com os slides de [camposcope_inovacar_ptbr.tex](camposcope_inovacar_ptbr.tex).
+São 374 palavras: perto de 2min46s em ritmo calmo (135 palavras por minuto), sem contar as pausas.
+A estimativa não substitui o cronômetro.
 
 **[slide 1]**
 
-Boa tarde. Eu sou Leandro Biondo, e vou apresentar o Camposcope, uma das aplicações do
-portal UmaTerra.
-
-A pergunta que ele responde é simples: o que o CAR diz sobre este imóvel, e o que aconteceu,
-de fato, nesta terra?
+Olá. Eu sou Leandro Biondo, e este é o Camposcope. Ele ajuda o produtor rural a entender o próprio CAR antes de corrigir.
 
 **[slide 2]**
 
-O Cadastro Ambiental Rural é autodeclaratório. O polígono foi desenhado e registrado pelo
-próprio declarante. Ele não é levantamento topográfico, não é título e não prova posse.
-Por isso mesmo, ele precisa ser revisto — e é aí que o pequeno produtor trava.
+Cerca de seiscentos mil cadastros já foram analisados e esperam resposta do produtor. E mais de oitenta por cento dos cadastros são de imóveis pequenos, de até quatro módulos fiscais.
 
-Para retificar, ele precisa enxergar duas coisas ao mesmo tempo: o que o cadastro registra
-e o que a terra mostra. Essas informações existem, mas estão espalhadas: o SICAR de um lado,
-o MapBiomas de outro, as imagens de satélite em um terceiro lugar, e a data de 22 de julho
-de 2008, do Código Florestal, sem nenhuma imagem ao lado.
-
-O Camposcope junta tudo em uma tela. Basta o código do imóvel, uma coordenada ou o nome do
-município. Não há cadastro, não há nada para instalar, e não é preciso saber
-geoprocessamento.
+Muita gente para antes de começar. Não sabe o que está no cadastro, o que precisa conferir, nem aonde ir.
 
 **[slide 3]**
 
-Este é um imóvel em Canarana, no Mato Grosso, que vocês viram no vídeo. A ficha aparece
-exatamente como está no CAR: condição "em análise", inscrito em fevereiro de 2021. Ao lado,
-a área declarada e a área calculada a partir do polígono. Quando elas não batem, ou quando o
-imóvel se sobrepõe a um vizinho, a ferramenta mostra — não esconde.
+Com o código do imóvel, no celular, o produtor vê um cartão em frases simples. Há vizinho por cima do desenho? O tamanho declarado bate com o desenho? Em que etapa está a análise?
 
-Em volta do imóvel, três anéis, de quinhentos metros, dois e cinco quilômetros. Eles
-permitem comparar: o que mudou dentro do imóvel também mudou na região?
-
-Depois vem a história da terra: uso do solo desde 1985, as transições entre classes, e a
-perda florestal separada em antes e depois da inscrição no CAR. E, nesta aba, a imagem SPOT
-de 2008, a mais próxima do marco do Código Florestal, lado a lado com a classificação do
-mesmo ano.
+Cada ponto diz o que o cadastro mostra e o que fazer. No fim, estão os caminhos oficiais para corrigir. O aplicativo não dá nota nem parecer. Quem decide é o órgão ambiental.
 
 **[slide 4]**
 
-Tudo isso vira um relatório em PDF, com mapas, gráficos e tabelas. Cada um vem com um
-parágrafo que descreve o que mostra. O aviso de autodeclaração está na primeira página, e a
-fonte de cada dado está no final. É um documento para levar à conversa com o técnico de
-extensão ou com o órgão estadual.
+Tudo isso cabe em uma folha. Ela tem o mapa, os pontos para conferir e os passos. Serve sem internet. O produtor leva ao sindicato, à cooperativa ou ao técnico, que abre o mesmo imóvel pelo código QR.
 
 **[slide 5]**
 
-Por que dá para adotar? Primeiro, já funciona no Brasil inteiro, consultando o GeoServer
-público do SICAR, com cache, sem sobrecarregar o Serviço Florestal. Segundo, não emite
-parecer: informa, para que o produtor corrija com autonomia, e a análise continua com o
-órgão. Terceiro, o custo é baixo: sem uso, não há servidor cobrado, e não há base própria
-para manter. E o código é aberto, para que o poder público possa hospedar e adaptar.
+O Código Florestal usa uma data de corte: vinte e dois de julho de 2008. Por isso mostramos uma imagem de satélite daquela época, sempre com o dia da foto, ao lado de uma recente. Ela ajuda a lembrar como era a terra. Não diz se uma área está certa ou errada.
 
 **[slide 6]**
 
-Ver a terra antes de corrigir o mapa. O Camposcope está em camposcope ponto umaterra ponto
-com ponto br. Obrigado.
+Não queremos criar mais um caminho paralelo. A proposta é ligar o Camposcope ao Meu Imóvel Rural. O endereço com o código do CAR já abre o imóvel certo. Ele pode acompanhar a notificação, e a correção continua no canal oficial.
 
----
+**[slide 7]**
 
-## Antes de apresentar
+O código é aberto: cada estado pode instalar e adaptar. A acessibilidade foi revista, e o próximo passo é testar com quem usa leitor de tela.
 
-- **Os números de Canarana** (área declarada 19.056,05 ha; calculada 19.054,98 ha; condição
-  "Em análise"; inscrição 23/02/2021) foram tirados da captura de tela. Se o vídeo mostrou
-  outro imóvel, troque o slide 3 e o parágrafo correspondente.
-- **"Uso do solo desde 1985"**: o README diz 1985–2024 e o deck do doutorado diz
-  1985–2025. Por isso o texto evita o ano final.
-- **Custo**: "sem uso, não há servidor cobrado" vale para o Cloud Run com `min-instances=0`.
-  O Earth Engine continua sob registro não comercial (ver
-  [../inovacar-inscricao.md](../inovacar-inscricao.md)).
-- Para ganhar tempo, o slide 5 pode ser cortado para dois pontos (Brasil inteiro + custo
-  baixo) — cerca de 20 segundos a menos.
+Hoje, os quatro aplicativos do nosso portal custam, juntos, cerca de cento e vinte dólares por mês. Em um órgão público, as análises mais pesadas precisam de licença paga. O cartão e a folha funcionam sem elas.
+
+**[slide 8]**
+
+Nossa equipe é formada por **[nomes e papéis, em uma frase]**. Na aceleração, vamos testar com produtores e técnicos, e ligar o aplicativo ao Meu Imóvel Rural, junto com o MGI.
+
+**[slide 9]**
+
+Primeiro entender. Depois corrigir. Este é o Camposcope. Obrigado.
+
+Se passar do tempo, corte a segunda parte do slide 7 (custo): ela já está no formulário.
+
+## 2. Vídeo do protótipo
+
+Gravar a tela do celular, sem música, com voz por cima. Passos e tempo:
+
+| Tempo | Na tela | O que dizer |
+|---|---|---|
+| 0:00 | Endereço com o código abre o imóvel | "Este é o imóvel no mapa, como está no CAR." |
+| 0:20 | Cartão "O que conferir no cadastro" | "O primeiro ponto mostra outros cadastros por cima deste desenho. Embaixo, o que fazer." |
+| 0:55 | Rolar até "Tamanho da terra" | "Aqui estão a área declarada, a do desenho e a medida pelo método do Incra." |
+| 1:15 | Botão "Ver a imagem de 2008" | "A foto é de antes da data de corte. O aplicativo mostra o dia." |
+| 1:40 | "Como corrigir" | "A correção é feita aqui, nos canais oficiais." |
+| 1:55 | Baixar e abrir a folha em PDF | "Esta folha funciona sem internet." |
+| 2:20 | Apontar outro celular para o código QR | "O técnico abre o mesmo imóvel." |
+| 2:40 | Fim | "O Camposcope informa. Quem decide é o órgão ambiental." |
+
+## Antes de gravar
+
+- **Publicar a versão nova.** O cartão, a folha e a imagem de 2008 ainda não estão no ar.
+- **Conferir no aplicativo publicado** se a imagem de 2008 abre e se o código QR leva ao imóvel.
+- **Escolher o imóvel do vídeo.** Pequeno, de até 4 módulos, de alguém da equipe ou de quem autorizou.
+  Os vídeos podem ser publicados pela Enap, e o mapa mostra o lugar. Não mostrar o código nem a barra
+  de endereço.
+- As imagens dos slides são de um imóvel de 61 ha (0,68 módulo). O código e o município foram tirados,
+  mas o desenho e a data do cadastro são reais. Trocar também, se houver um imóvel autorizado.
+- Preencher a equipe no slide 8 e no texto.
+
+## De onde vêm os números
+
+- 600 mil cadastros à espera e mais de 80 % até 4 módulos: briefing do InovaCAR, Desafio 1, que cita o SFB.
+- US$ 120 por mês: conta dos quatro aplicativos juntos, informada pelo proponente em 30/12/2026.
+- Licença e preços do Earth Engine: ver [../inovacar-inscricao.md](../inovacar-inscricao.md).
