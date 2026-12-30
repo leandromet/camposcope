@@ -1,0 +1,104 @@
+# 15 — "Recuperar": restoration, protection and surplus vegetation (PRA/CRA)
+
+**Status: proposal, 30 December 2026. Nothing is built.** It needs the decision in §2 first.
+
+A third page of the app, opened from the header like Canada, for the property already selected. It joins
+what is now spread over the tabs (cover, landscape, fire, species, slope) into one map of 1 ha squares and
+one plan: what is still native, where to recover first, what connects to the surroundings, and what is
+above the percentage the user chose.
+
+## 1. What the law says (text read on 30 December 2026)
+
+Law 12.651/2012, [updated text, Chamber of Deputies](https://www2.camara.leg.br/legin/fed/lei/2012/lei-12651-25-maio-2012-613076-normaatualizada-pl.html);
+Decree 9.640/2018, [Chamber of Deputies](https://www2.camara.leg.br/legin/fed/decret/2018/decreto-9640-27-dezembro-2018-787547-publicacaooriginal-157123-pe.html).
+
+| Subject | Rule | Where |
+|---|---|---|
+| Legal reserve | Legal Amazon: 80% in forest, 35% in cerrado, 20% in open grassland. Elsewhere: 20% | Art. 12 |
+| Exceptions | the state may reduce 80% to 50% in some cases; up to 4 fiscal modules, the reserve is what existed on 22 July 2008; clearing that followed the law of its time does not have to be recovered | Arts. 12 §§ 4–5, 67, 68 |
+| Rivers | 30 m on each side up to 10 m wide; 50, 100, 200 and 500 m for wider ones | Art. 4, I |
+| Springs | 50 m radius | Art. 4, IV |
+| Slopes | above 45° | Art. 4, V |
+| Recovery in areas used before 22 July 2008 | rivers: 5, 8 or 15 m by property size; above 4 modules, 20 to 100 m set by the PRA; springs: 15 m | Art. 61-A |
+| Recovering the reserve | up to 20 years, at least 1/10 every 2 years; up to half with exotic species, mixed with natives | Art. 66 §§ 2–3 |
+| Surplus | vegetation above the minimum can become CRA | Arts. 15 § 2, 44 |
+| CRA | 1 quota = 1 ha of native vegetation, standing or recovering; same biome as the buyer; needs the CAR, a report from the environmental agency and the property's registry certificate | Arts. 44–48; Decree arts. 7 and 9 |
+
+## 2. The decision this needs (D9)
+
+[D9](10-open-decisions.md) says Camposcope never gives a compliance verdict, and [12](12-spot-2008.md) §4
+forbids computing consolidated area or an obligation to restore. "This property has X ha to sell as CRA" or
+"owes X ha" would be exactly that. The test in §4 shows why it would also often be wrong.
+
+**Proposed: keep D9 and show scenarios.** The user picks the percentage (80, 50, 35 or 20%, with the
+vegetation type of the place shown beside it) and the page answers "with 35%, there are X ha of native
+vegetation above that". The exceptions are listed as questions to take to a technician, never decided.
+
+- Allowed: "native vegetation above the chosen percentage", "could be studied for CRA", "suggested order".
+- Not used: "regular", "irregular", "passivo", "déficit", "consolidada", "you may sell".
+- Always visible: *estimate made by us from satellite maps; it does not replace the environmental agency,
+  field work or a technician's report.*
+
+## 3. The page
+
+1. **Map of 1 ha squares** (100 × 100 m, on the UTM SIRGAS 2000 grid). Each square has: share of native
+   vegetation today and in 2008, river or spring strip, slope, distance to the nearest native patch, patch it
+   belongs to, years since clearing, fire. Totals are summed by area, not by counting squares.
+2. **Protect:** river and spring strips, slopes above 45°, and slopes of 25° to 45° as "restricted use, check".
+3. **Recover first**, in this order: river and spring strips without vegetation; squares that join patches, in
+   the property and up to 5 km around it; squares leaning on native vegetation; the rest is left as it is.
+4. **Species:** plants and animals recorded nearby (GBIF, already in the app). Trees only when *Flora e Funga
+   do Brasil* lists them as native to that biome; animals that spread seeds shown apart. Records are not a
+   full list, and the page says so.
+5. **Ten years, in five steps of two**, the law's own rhythm. Ten years is therefore half of its 20-year limit.
+   Each step lists squares, hectares and a method: leave it to regrow where native vegetation is close and
+   clearing is recent; enrich; plant where it is far. No costs until there is a source for them.
+6. **Above the chosen percentage:** hectares, where they are, and the steps for a CRA.
+7. **PDF and spreadsheet**, like the ones the app already makes.
+
+## 4. Test on one real property
+
+522 ha, Mato Grosso, Amazon biome, 5.8 fiscal modules, chosen because it was the one open on the map.
+
+| | Satellite (MapBiomas C11, 2025) | Declared in the CAR (file of May 2025) |
+|---|---|---|
+| Native vegetation | 272.5 ha (52.2%) | 267.6 ha (51.2%) |
+| Proposed legal reserve | – | 267.6 ha, the same area |
+| River strips | – | 20.8 ha, 97% native by satellite |
+| Consolidated area | – | 253.2 ha |
+
+- **It works and is fast:** seven layers for 5,325 squares came from Earth Engine in 1.1 s.
+- **Satellite and declaration agree:** 98% of the declared native vegetation is native in the 2025 map.
+- **The percentage decides everything:** with 80% it is 145 ha below; with 50%, 11 ha above; with 35%, 90 ha
+  above. IBGE maps the place as forest. Which exception applies depends on papers no image shows.
+- **Little to connect here:** its vegetation is already one patch with the surroundings. 20 squares came up
+  to recover, 1 by a river and 19 leaning on forest. The joining step still needs a test in a broken-up area.
+- **No square is steep here,** so the slope rule is not tested either.
+
+## 5. Data
+
+| For | Source | State |
+|---|---|---|
+| Native vegetation, history, patches, fire, species | MapBiomas, GBIF | in the app |
+| Vegetation type and biome | IBGE | in the app (Earth Engine) |
+| Slope | Copernicus GLO-30, 30 m | Earth Engine, tested |
+| Rivers | IBGE BC250 (1:250,000) | public service, tested; misses small streams |
+| Rivers | ANA BHO 2017 | in the local database (`ana.tb_2017_curso_dagua`) |
+| **Rivers with width, and springs** | **FBDS, one folder per municipality**, 3 MB of rivers and 9 KB of springs in the one checked | public; terms of use not found, to ask |
+| Declared parts of the CAR: reserve, native vegetation, river strips, consolidated area | public CAR files of May 2025: Mato Grosso and Pará, and Maranhão, which also has rivers, restricted use and easements | on the local disks; property code only, no names |
+
+At 1:250,000 small streams and springs are missing, so FBDS is what makes the protection part useful. The
+Copernicus surface includes tree tops, so slopes at forest edges can be false.
+
+**Declared parts (later).** One file per municipality in a Google bucket, read only for the open property. Mato
+Grosso could be first, with the files already here. The date of the file goes beside every number.
+
+## 6. Order of work
+
+1. Squares, native vegetation and the chosen percentage, with the notice (§2).
+2. Rivers, springs and slopes (after the FBDS terms are clear); suggested order and connections.
+3. Species, ten-year plan, PDF.
+4. Declared parts of the CAR, Mato Grosso first.
+
+Before step 1 is published: test at least five properties, in different biomes and sizes, one of them in a
+broken-up landscape and one steep.
