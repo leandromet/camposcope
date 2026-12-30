@@ -125,6 +125,9 @@ Everything is in [`doc/`](doc/README.md). Start with
 [`doc/05-sicar-geoserver.md`](doc/05-sicar-geoserver.md) for the CAR GeoServer — its layers,
 schema, queries and limits, all verified against the live service.
 
+The CAR GeoServer answers only Brazilian addresses. The published app reaches it through a
+small private relay in São Paulo: [`doc/14-car-relay.md`](doc/14-car-relay.md) explains why and how.
+
 ---
 
 ## Data sources

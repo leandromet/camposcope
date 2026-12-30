@@ -16,6 +16,10 @@ GeoServer behind nginx. **Anonymous, no key, no login.** HTTPS certificate chain
 incomplete for some clients — `curl` needed `-k` during probing, so the HTTP client must
 be configured explicitly rather than left to hope (see §7).
 
+> **Only Brazilian addresses are answered** (seen since December 2026). From abroad the
+> connection times out. The published app goes through a relay in São Paulo:
+> [14](14-car-relay.md). The timings in this page date from August 2026.
+
 > **The workspace path is mandatory.** The global endpoint
 > `…/geoserver/ows?request=GetCapabilities` answers **200 with an empty layer list** — no
 > layers, no workspaces, nothing. It looks like the service is broken; it is not. Only the
@@ -185,7 +189,8 @@ posture is: **be a well-behaved client, visibly**.
   layer. There is no scenario in v1 where two are needed at once.
 - **Cache by query, not by response**: a `cod_imovel` lookup is cached for the process
   lifetime (a CAR polygon does not change during a session); a municipality page is cached
-  for an hour; WMS tiles are cached by the browser and by Leaflet, untouched by us.
+  for an hour; WMS tiles are cached by the browser and, with the relay on, also by the app
+  ([14](14-car-relay.md)).
 - **No batch enumeration.** No crawling a UF layer, no building a local mirror. If
   Camposcope ever needs bulk CAR data, the correct route is the official downloads, not
   218 105 paged WFS calls.

@@ -1,43 +1,87 @@
 # 14 — The CAR relay in São Paulo
 
-**Relay deployed on 30 December 2026** at `https://car-relay-652582010777.southamerica-east1.run.app`
-(steps 1 and 2 below). Tested against the real GeoServer: code, point, overlaps, count and list
-all answer in about half a second, and a caller without permission gets 403.
-The app setting has been on since the same day (steps 3 and 4), and properties open again on the
-live site.
+**In short.** The CAR GeoServer stopped answering addresses outside Brazil. Camposcope runs in
+Oregon, so it could no longer open a property. On 30 December 2026 we put a small private
+service, the *relay*, in Google's São Paulo region. Camposcope asks the relay, and the relay
+asks the GeoServer. The app itself did not move.
 
-## Why
+## What happened
 
-`geoserver.car.gov.br` does not answer foreign addresses. Checked on 30 December 2026:
+- Between 7 and 30 December 2026 the published app's log shows connection failures to
+  `geoserver.car.gov.br` on seven days. In August 2026 the same code worked from Oregon.
+- On 30 December we tested the same server from several places:
 
 | From | Result |
 |---|---|
 | Canada | timeout |
 | Canada, browser VPN with a Brazilian exit | works |
-| Cloud Run `us-west1`, where Camposcope runs | connection failures in the log |
-| Cloud Run `southamerica-east1` | HTTP 200 in 0.16 s |
+| Canada, browser with a false location | timeout: the server looks at the address, not the location |
+| Cloud Run `us-west1` (Oregon), where Camposcope runs | connection failures in the log |
+| Cloud Run `southamerica-east1` (São Paulo) | HTTP 200 in 0.16 s |
 
-It worked from outside Brazil in August 2026, so the rule is recent and may change again.
+We found no public notice about the block. We do not know if it is deliberate or permanent.
 
-## What it does
+## Why a relay, and not moving the app
 
-`relay/main.py` runs in São Paulo and passes the app's property queries to the GeoServer.
-The app stays in `us-west1`, with its domain and its open connections untouched.
+Google Cloud Run does not offer its own domain mapping in São Paulo, and Camposcope keeps an
+open connection (WebSocket) with each visitor, which complicates the alternatives. The relay is
+one file with no dependencies, runs only when somebody searches, and is undone with one setting.
 
-- The destination is fixed. Only `GetFeature` on a CAR layer, with a filter, is accepted.
-- Only the app's service account can call it (Cloud Run checks an identity token).
-- It stores nothing and does not log queries.
-- The map layer (WMS) also passes through it: the browser asks Camposcope (`/_car_map.png`,
-  `services/car_tiles.py`), which asks the relay. Only 256-pixel squares, inside Brazil, from
-  zoom 8. Five at a time per copy of the app, kept in memory (64 MB) and for a day in the browser.
-  **Written and tested with a stand-in server on 30 December 2026; the relay online does not
-  have it yet.** Update the relay (step 1) *before* publishing the app: with the old relay,
-  the CAR layer would disappear for everybody.
+## How it works
 
-Properties and the CAR layer are therefore visible from any country. The CAR limits are
-public data, but the block may be a choice of the agency: ask the MGI/SFB for official access.
+```
+property search   browser ─▶ Camposcope (Oregon) ─▶ relay (São Paulo) ─▶ CAR GeoServer
+CAR map layer     browser ─▶ Camposcope /_car_map.png ─▶ relay ─▶ CAR GeoServer
+```
 
-## Deploy
+| Part | File |
+|---|---|
+| The relay | `relay/main.py`, `relay/Dockerfile` |
+| Property searches | `camposcope/services/sicar.py` |
+| Map images | `camposcope/services/car_tiles.py`, route in `camposcope/api/__init__.py` |
+| Setting | `CS_SICAR_RELAY` (empty = call the GeoServer directly, as before) |
+| Tests | `tests/test_car_relay.py`, `test_car_tiles.py`, `test_overlap_outline.py` |
+
+**It is not an open proxy.**
+
+- The destination is fixed. It accepts only `GetFeature` on a CAR layer, with a filter, and
+  256-pixel map squares from zoom 8.
+- Only the app's service account can call it; Cloud Run checks an identity token. Anyone else
+  gets 403.
+- It stores nothing, and its own code logs no query. Google's standard request log does record
+  the address of each request, as it does for the app.
+- Certificate checks stay on.
+
+**It is gentle with the GeoServer** (constraint C5). Searches still go one at a time. Each copy
+of the app asks for at most five map images at once, only inside Brazil, and keeps them in memory
+(64 MB); the browser keeps them for a day. The relay is one machine at most.
+
+## Neighbours of properties with a long outline
+
+The relay's log also showed an older limit: the GeoServer refuses addresses longer than about
+8,000 characters (HTTP 414; 7,953 accepted, 9,033 refused). To find neighbours, the app sends the
+property's outline in the address, so very detailed properties failed.
+
+Now a long outline is grown by a few metres and simplified until it fits. It still covers the
+whole property, and each answer is then compared with the exact outline. In 8 real properties the
+simplified and the exact outline gave the same neighbours; 5 with long outlines now answer.
+
+## What was checked on 30 December 2026
+
+- Code, point, overlaps, count and list through the relay: 0.4 to 0.5 s each.
+- 96 real map images in Mato Grosso and Espírito Santo, at zooms 8, 11, 13 and 16: all arrived.
+  The first image took 0.4 to 1 s from zoom 11 up, and 3 to 5 s at zoom 8.
+- A caller without permission: 403.
+
+## Limits, and the lasting solution
+
+Properties and the CAR layer become visible from any country. The CAR limits are public data, but
+the block may be a choice of the agency. The lasting solution is official access: ask the MGI/SFB.
+If they ask us to stop, remove the setting. If the GeoServer opens again, remove it too.
+
+## Deploy, change or undo
+
+Always update the relay **before** publishing an app version that needs something new from it.
 
 1. The relay, private, one machine at most:
 

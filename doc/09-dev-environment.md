@@ -5,7 +5,7 @@
 - **Python 3.12** in a project-local `.venv`
 - **Node ≥ 18** (Reflex installs its own frontend toolchain on first run)
 - **Earth Engine access** to the `ee-leandromet` project ([06](06-ee-layers.md) §5)
-- Network access to `geoserver.car.gov.br`
+- Network access to `geoserver.car.gov.br` (since December 2026, only from a Brazilian address: [14](14-car-relay.md))
 
 ## 2. Ports
 
@@ -51,6 +51,7 @@ All settings are environment variables with working defaults, prefix `CS_`:
 | `CS_GCP_PROJECT_ID` | `ee-leandromet` | Earth Engine project. **The Partner-tier grant is attached to this one**; a different project silently drops to contributor limits and the tile fan-out will crawl |
 | `CS_EE_SERVICE_ACCOUNT_JSON` | — | Service-account JSON (deployment path); ADC is used locally when unset |
 | `CS_SICAR_BASE` | `https://geoserver.car.gov.br/geoserver/sicar/ows` | The CAR GeoServer ([05](05-sicar-geoserver.md) §1) |
+| `CS_SICAR_RELAY` | — | Private relay in São Paulo, used by the published app because the GeoServer answers only Brazilian addresses ([14](14-car-relay.md)). Empty = direct |
 | `CS_SICAR_TIMEOUT_READ` | `60` | Read timeout, seconds. Never unset — the default is *forever* and it hangs a background handler |
 | `CS_SICAR_CACHE_TTL` | `3600` | Municipality-page cache, seconds. Code lookups are cached for the process lifetime |
 | `CS_RING_RADII_M` | `500,2000,5000` | Default neighbourhood rings |
