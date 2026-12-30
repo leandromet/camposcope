@@ -4,16 +4,23 @@
 
 **Land-cover history and landscape context for a rural property registered in the CAR.**
 
+**Live:** <https://camposcope.umaterra.com.br>, part of the [UmaTerra](https://umaterra.com.br) suite.
+
+| | |
+|---|---|
+| ![The "what to check" card, in Portuguese](doc/img/check_card.jpg) | ![The same property around 2008 and today](doc/img/land_2008_today.jpg) |
+| The card "O que conferir no cadastro" (what to check in the registration), in plain Portuguese, with what to do next. | The same property around 2008 (SPOT) and today. Public CAR data, with no personal data. |
+
 Find a property — by its `cod_imovel`, by clicking the map, or by browsing a município —
 and Camposcope pulls its official boundary from the Serviço Florestal Brasileiro's
 GeoServer, builds neighbourhood rings around it, and runs the full land-use analysis stack
-inside both: MapBiomas trajectory 1985–2024, land-cover transitions as Sankey diagrams,
+inside both: MapBiomas trajectory 1985–2025, land-cover transitions as Sankey diagrams,
 Hansen forest loss split at the property's registration date, ESA CCI above-ground biomass,
 Sentinel-2 / Landsat context imagery, and the SPOT 2008 mosaic — the imagery nearest the
 Forest Code's own reference date of 22 July 2008.
 
-Camposcope is a sibling of [Naturametrics](https://github.com/leandromet) and
-[Yvynation](https://github.com/leandromet), not a fork of either. The three are defined by
+Camposcope is a sibling of [Naturametrics](https://github.com/leandromet/naturametrics) and
+[Yvynation](https://github.com/leandromet/yvynation), not a fork of either. The three are defined by
 **what kind of object they study**:
 
 | App | Object of analysis | Boundary comes from |
@@ -40,19 +47,17 @@ them, and issues **no compliance verdict of any kind**. See
 
 ---
 
-## Status
+## What it does
 
-| Phase | | |
-|---|---|---|
-| 0 | Skeleton, SICAR service, persistent map | ✅ working |
-| 1 | Find a property → boundary + cadastral record | ✅ done |
-| 2 | Zones: rings, areas, overlaps, biome overlay | ✅ done |
-| 3 | MapBiomas trajectory | ✅ done |
-| 4 | Transitions & Sankey | ✅ done |
-| 5 | Hansen, biomass, satellite context, SPOT 2008 | 🚧 Hansen + biomass + SPOT done; satellite imagery layers planned |
-| 6 | Export & provenance | planned |
+- **What to check:** overlaps, declared and measured area, status and stage of analysis, with the official way to correct each one
+- **One-page PDF sheet** with the map, the points and a QR code, to take to a union or a technician
+- **Rings** of 500 m, 2 km and 5 km around the property
+- **Land cover** from 1985 to 2025, with transitions between years (Sankey)
+- **Forest loss** (Hansen) split at the registration date, **fire** (MapBiomas Fire) and **biomass** (ESA CCI)
+- **Imagery:** SPOT around 2008, always with its date, plus Landsat and Sentinel-2
+- **Exports:** PDF and HTML report, spreadsheets and data files with their sources
 
-Full plan in [`doc/03-roadmap.md`](doc/03-roadmap.md).
+The phase plan and its history are in [`doc/03-roadmap.md`](doc/03-roadmap.md).
 
 ### Finding a property
 
@@ -124,7 +129,7 @@ schema, queries and limits, all verified against the live service.
 
 ## Data sources
 
-CAR/SICAR (Serviço Florestal Brasileiro) · MapBiomas Collection 10.1 (CC BY-SA 4.0) ·
+CAR/SICAR (Serviço Florestal Brasileiro) · MapBiomas Collection 11 and Fire Collection 5 (CC BY-SA 4.0) ·
 Hansen Global Forest Change, Hansen/UMD/Google/USGS/NASA (CC BY 4.0) · ESA CCI Biomass v6.0,
 Santoro & Cartus 2025 (CC BY 4.0) · Copernicus Sentinel-2 · USGS Landsat ·
 Google LLC, Brazil Forest Imagery Dataset 2008, from circa 2008 SPOT images ·

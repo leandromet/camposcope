@@ -4,17 +4,24 @@
 
 **Histórico de cobertura do solo e contexto da paisagem para um imóvel rural inscrito no CAR.**
 
+**No ar:** <https://camposcope.umaterra.com.br>, parte do portal [UmaTerra](https://umaterra.com.br).
+
+| | |
+|---|---|
+| ![Cartão O que conferir no cadastro](doc/img/check_card.jpg) | ![O mesmo imóvel por volta de 2008 e hoje](doc/img/land_2008_today.jpg) |
+| O cartão "O que conferir no cadastro", em frases simples, com o que fazer em cada ponto. | O mesmo imóvel por volta de 2008 (SPOT) e hoje. Dados públicos do CAR, sem dado pessoal. |
+
 Encontre um imóvel — pelo `cod_imovel`, clicando no mapa ou navegando por município — e o
 Camposcope busca o perímetro oficial no GeoServer do Serviço Florestal Brasileiro, traça
 anéis de vizinhança ao redor dele e executa todo o conjunto de análises de uso do solo
-dentro de ambos: trajetória MapBiomas 1985–2024, transições de cobertura do solo em
+dentro de ambos: trajetória MapBiomas 1985–2025, transições de cobertura do solo em
 diagramas de Sankey, perda florestal Hansen dividida na data de inscrição do imóvel,
 biomassa acima do solo ESA CCI, imagens de contexto Sentinel-2 / Landsat e o mosaico SPOT
 2008 — as imagens mais próximas da data de referência do próprio Código Florestal, 22 de
 julho de 2008.
 
-O Camposcope é um aplicativo irmão do [Naturametrics](https://github.com/leandromet) e do
-[Yvynation](https://github.com/leandromet), não um fork de nenhum dos dois. Os três se
+O Camposcope é um aplicativo irmão do [Naturametrics](https://github.com/leandromet/naturametrics) e do
+[Yvynation](https://github.com/leandromet/yvynation), não um fork de nenhum dos dois. Os três se
 distinguem pelo **tipo de objeto que estudam**:
 
 | Aplicativo | Objeto de análise | Origem do perímetro |
@@ -42,19 +49,17 @@ vez de dissolvê-las e **não emite nenhum parecer de regularidade de qualquer t
 
 ---
 
-## Situação
+## O que ele faz
 
-| Fase | | |
-|---|---|---|
-| 0 | Estrutura básica, serviço SICAR, mapa persistente | ✅ funcionando |
-| 1 | Encontrar um imóvel → perímetro + registro cadastral | ✅ concluída |
-| 2 | Zonas: anéis, áreas, sobreposições, camada de biomas | ✅ concluída |
-| 3 | Trajetória MapBiomas | ✅ concluída |
-| 4 | Transições e Sankey | ✅ concluída |
-| 5 | Hansen, biomassa, contexto de satélite, SPOT 2008 | 🚧 Hansen + biomassa + SPOT concluídos; camadas de imagens de satélite previstas |
-| 6 | Exportação e procedência dos dados | prevista |
+- **O que conferir:** sobreposições, área declarada e medida, situação e etapa da análise, com o caminho oficial para corrigir
+- **Folha em PDF** de uma página, com o mapa, os pontos e um código QR, para levar ao sindicato ou ao técnico
+- **Faixas** de 500 m, 2 km e 5 km em volta do imóvel
+- **Cobertura da terra** de 1985 a 2025, com o que virou o quê entre dois anos (Sankey)
+- **Perda de floresta** (Hansen) separada na data de inscrição, **fogo** (MapBiomas Fogo) e **biomassa** (ESA CCI)
+- **Imagens:** SPOT por volta de 2008, sempre com a data, além de Landsat e Sentinel-2
+- **Exportação:** relatório em PDF e HTML, planilhas e dados com as fontes
 
-Plano completo em [`doc/03-roadmap.md`](doc/03-roadmap.md).
+O plano por fases e o histórico estão em [`doc/03-roadmap.md`](doc/03-roadmap.md).
 
 ### Como encontrar um imóvel
 
@@ -127,7 +132,7 @@ camadas, esquema, consultas e limites, todos verificados no serviço em produç�
 
 ## Fontes de dados
 
-CAR/SICAR (Serviço Florestal Brasileiro) · MapBiomas Coleção 10.1 (CC BY-SA 4.0) ·
+CAR/SICAR (Serviço Florestal Brasileiro) · MapBiomas Coleção 11 e Fogo, Coleção 5 (CC BY-SA 4.0) ·
 Hansen Global Forest Change, Hansen/UMD/Google/USGS/NASA (CC BY 4.0) · ESA CCI Biomass v6.0,
 Santoro & Cartus 2025 (CC BY 4.0) · Copernicus Sentinel-2 · USGS Landsat ·
 Google LLC, Brazil Forest Imagery Dataset 2008, a partir de imagens SPOT de cerca de 2008 ·
