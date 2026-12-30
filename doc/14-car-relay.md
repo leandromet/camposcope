@@ -1,6 +1,9 @@
 # 14 — The CAR relay in São Paulo
 
-**Prepared 30 December 2026. Not deployed.**
+**Relay deployed on 30 December 2026** at `https://car-relay-652582010777.southamerica-east1.run.app`
+(steps 1 and 2 below). Tested against the real GeoServer: code, point, overlaps, count and list
+all answer in about half a second, and a caller without permission gets 403.
+**Still to do:** steps 3 and 4. Until then the published app calls the GeoServer directly and fails.
 
 ## Why
 
@@ -34,7 +37,8 @@ public data, but the block may be a choice of the agency: ask the MGI/SFB for of
 1. The relay, private, one machine at most:
 
 ```bash
-gcloud run deploy car-relay --source relay --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --max-instances 1 --memory 512Mi --concurrency 8 --timeout 60
+gcloud builds submit relay --tag gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet
+gcloud run deploy car-relay --image gcr.io/ee-leandromet/car-relay:latest --project ee-leandromet --region southamerica-east1 --no-allow-unauthenticated --max-instances 1 --memory 512Mi --concurrency 8 --timeout 60
 ```
 
 2. Let only Camposcope call it:
@@ -45,10 +49,10 @@ gcloud run services add-iam-policy-binding car-relay --project ee-leandromet --r
 
 3. Push `main`, so the published app knows the setting.
 
-4. Point the app at it, with the address printed by step 1:
+4. Point the app at it:
 
 ```bash
-gcloud run services update camposcope --project ee-leandromet --region us-west1 --update-env-vars CS_SICAR_RELAY=<address>
+gcloud run services update camposcope --project ee-leandromet --region us-west1 --update-env-vars CS_SICAR_RELAY=https://car-relay-652582010777.southamerica-east1.run.app
 ```
 
 To undo, remove the setting: `--remove-env-vars CS_SICAR_RELAY`.
