@@ -72,11 +72,8 @@ Gravar a tela do celular, sem música, com voz por cima. Passos e tempo:
 
 - **Publicar a versão nova.** O cartão, a folha e a imagem de 2008 ainda não estão no ar.
 - **Conferir no aplicativo publicado** se a imagem de 2008 abre e se o código QR leva ao imóvel.
-- **Escolher o imóvel do vídeo.** Pequeno, de até 4 módulos, de alguém da equipe ou de quem autorizou.
-  Os vídeos podem ser publicados pela Enap, e o mapa mostra o lugar. Não mostrar o código nem a barra
-  de endereço.
-- As imagens dos slides são de um imóvel de 61 ha (0,68 módulo). O código e o município foram tirados,
-  mas o desenho e a data do cadastro são reais. Trocar também, se houver um imóvel autorizado.
+- **Imóvel do vídeo:** o mesmo dos slides, de 61 ha (0,68 módulo fiscal). Os dados do CAR usados são
+  públicos. Não mostrar nome, CPF nem outro dado pessoal ligado ao desenho.
 - Preencher a equipe no slide 8 e no texto.
 
 ## De onde vêm os números
