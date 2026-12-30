@@ -802,7 +802,7 @@ def results_panel() -> rx.Component:
             ),
             width="100%",
             border_top=BORDER,
-            background="var(--color-panel)",
+            background="var(--color-panel-solid)",
             position="relative",
         ),
     )

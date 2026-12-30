@@ -990,7 +990,7 @@ def results_panel() -> rx.Component:
                 rx.tabs.content(gbif_tab(), value="gbif"),
                 value=S.results_tab, on_change=S.set_results_tab, width="100%",
             ),
-            width="100%", border_top=BORDER, background="var(--color-panel)",
+            width="100%", border_top=BORDER, background="var(--color-panel-solid)",
             position="relative",
         ),
     )
