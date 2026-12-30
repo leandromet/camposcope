@@ -46,6 +46,13 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
   const overlayRef = useRef(null);
   const clickRef = useRef(onMapClick);
   const readyRef = useRef(false);
+  //: The latest config, for the async construction below: a view asked for while
+  //: Leaflet was still loading must not be lost.
+  const configRef = useRef(config);
+  //: Set by 4b when it framed something in this same render; section 4 then
+  //: leaves the view alone, or a reload would show the last place searched
+  //: instead of the selected property.
+  const justFitRef = useRef(false);
   const drawRef = useRef(onGeometryDrawn);
   //: True while the draw toolbar is armed (state/_geometry.py's draw_mode,
   //: via the sidebar switch) — every "a click/tap means pick a point" path
@@ -55,6 +62,7 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
 
   // Keep the click callback current without re-registering the Leaflet handler.
   clickRef.current = onMapClick;
+  configRef.current = config;
   vectorsRef.current = vectors;
   hoverRef.current = onPointHover;
   selectRef.current = onPointSelect;
@@ -93,14 +101,15 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
       if (config.bounds) {
         map.fitBounds(config.bounds, {padding: [12, 12]});
       } else {
-        map.setView(config.center, config.zoom);
+        map.setView(configRef.current.center, configRef.current.zoom);
       }
       // The view Python asked for at construction is the baseline section 4
       // compares against. Recording it HERE, not on that effect's own first
       // run: the effect first runs before this async construction finishes
       // (map still null), so its "first run" used to be the first REAL
       // request — a search result's centre — which it then swallowed.
-      lastViewRef.current = JSON.stringify([config.center, config.zoom]);
+      lastViewRef.current = JSON.stringify(
+        [configRef.current.center, configRef.current.zoom]);
 
       L.control.scale({ imperial: false, position: "bottomleft" }).addTo(map);
 
@@ -719,6 +728,11 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
     let cancelled = false;
 
     (async () => {
+      // On a link or a reload the overlays can arrive before the map exists.
+      while (!readyRef.current) {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        if (cancelled) return;
+      }
       const map = mapRef.current;
       if (!map) return;
       const mod = await import("leaflet");
@@ -1295,7 +1309,7 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
   const lastFitRef = useRef(null);
 
   useEffect(() => {
-    const apply = () => {
+    const apply = (options) => {
       const map = mapRef.current;
       if (!map) return;
       if (!config || !config.fitBounds) {
@@ -1310,17 +1324,20 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
       // maxZoom: a single conglomerado has a padded but still tiny box, and
       // without a ceiling fitBounds lands at z18 on imagery that has no detail
       // there - the user sees four grey tiles and assumes the layer broke.
-      map.fitBounds(config.fitBounds, {padding: [24, 24], maxZoom: 12});
+      map.fitBounds(config.fitBounds, {padding: [24, 24], maxZoom: 12, ...options});
+      return true;
     };
 
     if (readyRef.current) {
-      apply();
+      justFitRef.current = apply() === true;
       return;
     }
     const t = setInterval(() => {
       if (readyRef.current) {
         clearInterval(t);
-        apply();
+        // The opening view, not a flight: Leaflet drops a setView that arrives
+        // while it is still animating, and a linked place comes right after.
+        apply({animate: false});
       }
     }, 50);
     return () => clearInterval(t);
@@ -1434,11 +1451,14 @@ function useCamposcopeMap(containerRef, config, layers, overlays, vectors, onMap
     if (!map || !config || !config.center) return;
 
     const desired = JSON.stringify([config.center, config.zoom]);
+    const justFit = justFitRef.current;
+    justFitRef.current = false;
     // lastViewRef is seeded at construction (section 1); a null here would
     // mean the map is not built yet, which the `!map` guard already covers.
     if (lastViewRef.current === desired) return;
 
     lastViewRef.current = desired;
+    if (justFit) return;
     map.setView(config.center, config.zoom);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(config)]);
