@@ -66,6 +66,11 @@ EE_MAX_PIXELS = _int("CS_EE_MAX_PIXELS", 1_000_000_000)
 SICAR_BASE = os.environ.get(
     "CS_SICAR_BASE", "https://geoserver.car.gov.br/geoserver/sicar/ows"
 )
+#: Address of the private relay in São Paulo (relay/main.py), or empty to call the
+#: GeoServer directly. The GeoServer answers only Brazilian addresses, so the
+#: published app needs it (doc/14-car-relay.md). Property queries go through it;
+#: the map layer (SICAR_WMS) does not, because the visitor's browser loads it.
+SICAR_RELAY = os.environ.get("CS_SICAR_RELAY", "").strip().rstrip("/")
 SICAR_WMS = os.environ.get(
     "CS_SICAR_WMS", "https://geoserver.car.gov.br/geoserver/sicar/wms"
 )

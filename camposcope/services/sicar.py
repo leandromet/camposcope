@@ -32,6 +32,7 @@ from ..config import sicar as vocab
 from ..config.settings import (
     SICAR_BASE,
     SICAR_CACHE_TTL_S,
+    SICAR_RELAY,
     SICAR_TIMEOUT_CONNECT,
     SICAR_TIMEOUT_READ,
     SICAR_USER_AGENT,
@@ -234,7 +235,31 @@ class Imovel:
 # --------------------------------------------------------------------------- #
 # Transport
 # --------------------------------------------------------------------------- #
-def _get(params: Dict[str, Any], *, base: str = SICAR_BASE) -> requests.Response:
+_METADATA_IDENTITY = (
+    "http://metadata.google.internal/computeMetadata/v1/instance/"
+    "service-accounts/default/identity"
+)
+_relay_token: Tuple[str, float] = ("", 0.0)
+
+
+def _relay_headers() -> Dict[str, str]:
+    """Proof, for the relay, that the caller is this app.
+
+    Cloud Run checks a Google identity token that lasts an hour; it is reused
+    for 50 minutes. Called under ``_LOCK``, so one thread at a time.
+    """
+    global _relay_token
+    token, expires = _relay_token
+    if time.time() >= expires:
+        r = requests.get(_METADATA_IDENTITY, params={"audience": SICAR_RELAY},
+                         headers={"Metadata-Flavor": "Google"}, timeout=5)
+        r.raise_for_status()
+        token = r.text.strip()
+        _relay_token = (token, time.time() + 3000)
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _get(params: Dict[str, Any]) -> requests.Response:
     """One serialised, timed, identified GET.
 
     Retries once on a transport error, then gives up: a public service that is
@@ -246,7 +271,11 @@ def _get(params: Dict[str, Any], *, base: str = SICAR_BASE) -> requests.Response
         with _LOCK:
             try:
                 started = time.monotonic()
-                r = session.get(base, params=params, timeout=_TIMEOUT)
+                if SICAR_RELAY:
+                    r = session.get(f"{SICAR_RELAY}/ows", params=params,
+                                    headers=_relay_headers(), timeout=_TIMEOUT)
+                else:
+                    r = session.get(SICAR_BASE, params=params, timeout=_TIMEOUT)
                 elapsed = time.monotonic() - started
             except requests.RequestException as exc:      # transport-level
                 last = exc
