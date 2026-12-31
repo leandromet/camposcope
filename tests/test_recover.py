@@ -74,7 +74,7 @@ def test_no_link_across_the_neighbour_or_beyond_the_longest_gap():
     mine = np.ones_like(g.native)
     mine[:, 4] = 0
     assert not R.links(g.native >= 0.5, mine.astype(bool), g.river).any()
-    far = grid(two_patches(R.MAX_LINK + 2))
+    far = grid(two_patches(R.MAX_LINK_M // R.CELL_M + 2))
     assert not R.links(far.native >= 0.5, far.mine, far.river).any()
 
 
@@ -137,10 +137,44 @@ def test_share_inside_measures_the_area():
 
 
 def test_the_frame_surrounds_the_property_and_has_a_limit():
-    x0, y1, cols, rows = R.frame(box(500_030, 8_599_000, 501_000, 8_600_000))
+    x0, y1, cols, rows, cell = R.frame(box(500_030, 8_599_000, 501_000, 8_600_000))
+    assert cell == 100
     assert x0 <= 498_030 and y1 >= 8_602_000 and x0 + cols * 100 >= 503_000 and y1 - rows * 100 <= 8_597_000
     with pytest.raises(R.TooLarge):
-        R.frame(box(0, 0, 90_000, 90_000))
+        R.frame(box(0, 0, 300_000, 300_000))
+
+
+@pytest.mark.parametrize("side, cell", [(27_000, 100), (30_000, 150), (42_000, 150), (45_000, 200), (58_000, 200),
+                                        (60_000, 500), (260_000, 500)])
+def test_larger_areas_get_larger_squares(side, cell):
+    x0, y1, cols, rows, found = R.frame(box(500_030, 8_000_030, 500_030 + side, 8_000_030 + side))
+    assert found == cell and x0 % cell == y1 % cell == 0
+    assert x0 <= 498_030 and x0 + cols * cell >= 502_030 + side and y1 - rows * cell <= 7_998_030
+    assert cols * rows <= (R.MAX_SQUARES if cell == 500 else R.GOOD_SQUARES)
+
+
+def test_covered_area_is_exact_and_agrees_with_the_points():
+    strip = shapely.LineString([(500_010, 8_599_990), (500_400, 8_599_300), (500_900, 8_599_500)]).buffer(30)
+    for cell, n in ((100, 10), (150, 7), (200, 5), (500, 2)):
+        share = R.share_covered(strip, 500_000, 8_600_000, n, n, cell)
+        inside = strip.intersection(box(500_000, 8_600_000 - n * cell, 500_000 + n * cell, 8_600_000))
+        assert share.sum() * cell ** 2 == pytest.approx(inside.area, rel=1e-5) and share.max() <= 1
+    points = R.share_inside(strip, 500_000, 8_600_000, 10, 10, 20)
+    assert np.abs(points - R.share_covered(strip, 500_000, 8_600_000, 10, 10, 100)).max() < 0.03
+    assert not R.share_covered(shapely.Polygon(), 0, 0, 3, 3, 200).any()
+
+
+def test_patches_and_links_keep_their_real_size_in_larger_squares():
+    """5 ha and 1 km, whatever the squares: two squares of 4 ha are enough, five of 200 m the longest way."""
+    def found(gap, cell):
+        g = grid(two_patches(gap))
+        return R.links(g.native >= 0.5, g.mine, g.river, cell).any()
+    assert found(5, 200) and not found(6, 200)
+    assert found(2, 500) and not found(3, 500)
+    small = np.zeros((3, 5))
+    small[1, 0] = small[1, 4] = 1
+    g = grid(small)
+    assert not R.links(small >= 0.5, g.mine, g.river, 200).any() and R.links(small >= 0.5, g.mine, g.river, 250).any()
 
 
 def test_the_picture_covers_the_property():
@@ -199,6 +233,30 @@ def test_rivers_fall_back_to_the_country_map(monkeypatch):
     assert R._fetch_rivers((0, 0, 1, 1), "BA") == (["line"], 250)
 
 
+def test_many_springs_are_spread_and_not_cut_off(monkeypatch):
+    monkeypatch.setattr(R, "MAX_POINTS", 10)
+    some = R.spread(list(range(95)))
+    assert len(set(some)) == 10 and some[0] == 0 and some[-1] == 94
+    assert R.spread([1, 2]) == [1, 2]
+
+
+def test_a_full_answer_of_rivers_is_asked_again_in_quarters(monkeypatch):
+    """The service stops at MAX_RIVERS without saying so."""
+    every = [shapely.LineString([(x + 0.4, y + 0.4), (x + 0.6, y + 0.6)]) for x in range(8) for y in range(8)]
+    every.append(shapely.LineString([(0, 4), (8, 4.01)]))         # in all four quarters, counted once
+
+    def layer(_name, bounds):
+        return [line for line in every if line.intersects(box(*bounds))][:R.MAX_RIVERS]
+
+    monkeypatch.setattr(R, "_river_layer", layer)
+    monkeypatch.setattr(R, "MAX_RIVERS", 20)
+    lines, scale = R._fetch_rivers((0, 0, 8, 8), "AM")
+    assert scale == 250 and len(lines) == 65 and {x.wkb for x in lines} == {x.wkb for x in every}
+    monkeypatch.setattr(R, "MAX_RIVERS", 1)
+    with pytest.raises(ValueError):
+        R._fetch_rivers((0, 0, 8, 8), "AM")
+
+
 def test_springs_are_read_from_the_packed_file(tmp_path, monkeypatch):
     lon, lat = np.array([-43.101, -43.099, -43.0501]), np.array([-22.201, -22.199, -22.3])
     gx, gy = np.floor((lon + 180) * 10).astype(int), np.floor((lat + 90) * 10).astype(int)
@@ -220,7 +278,7 @@ def test_springs_are_read_from_the_packed_file(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("lang", ["pt", "en"])
 @pytest.mark.parametrize("square", [False, True])
-def test_the_file_says_what_the_page_says(lang, square):
+def test_the_file_says_what_the_page_says(lang, square, monkeypatch):
     sys.path.insert(0, str(Path(__file__).parent))
     from test_report import IMOVEL, SQUARE
 
@@ -235,12 +293,15 @@ def test_the_file_says_what_the_page_says(lang, square):
     kinds = [{"name": t["rec_kind_native"], "color": "#1b7837", "squares": "12", "ha": "12,0"}]
     view = dict(native="N1", native_2008="N2", change="CH", reference="REF", result="RES", law_2008="L8", law_after="LA", strip_2008="ST8",
                 chosen="80 %", dates=[{"what": "x", "then": "1", "now": "2"}], usual="U", why="W", chosen_usual=True, compare="C", above=True, mark="80 %",
-                small=False, kinds=kinds, springs="SPRINGS", rivers="RIVERS", strip="", steep="STEEP",
+                small=False, square="2.25", order_note="ORDER", kinds=kinds, springs="SPRINGS", rivers="RIVERS", strip="", steep="STEEP",
                 protect_note="P", steps=[{"years": "1", "what": "x", "ha": "2 ha"}], steps_note="S")
     species = dict(where="WHERE", open="", none=False, small=[], animals=[],
                    tree=[{"name": "Inga vera", "common": "", "records": "3"}])
     frame = F.MapView.from_geojson([geom], "full")
     figure = rk.MapFigure(rk.MapComposition(view=frame, overlays=[F.squares_on(frame, picture)]), "map")
+    monkeypatch.setattr("camposcope.services.ee_client.get_ee", lambda: (_ for _ in ()).throw(RuntimeError("off")))
+    made = F.recover_map(geom, picture, [], kinds, t, view["square"])
+    assert "2.25 ha" in made.caption and "{" not in made.caption
     zones_geojson = {"features": [{"geometry": geom, "properties": {"role": "property"}}]}
     rep = F.build(view=view, species=species, figure=figure, t=t, lang=lang, imovel=SQUARE if square else IMOVEL,
                   zones=[], zones_geojson=zones_geojson, area_calculada_ha=81.0)
@@ -249,7 +310,7 @@ def test_the_file_says_what_the_page_says(lang, square):
     assert ("reserve" in keys, "cra" in keys, "steps" in keys) == (not square,) * 3
     assert t["rec_notice"] in [b.text for b in rep.blocks() if isinstance(b, rk.Callout)]
     texts = [b.text for b in rep.blocks() if isinstance(b, rk.Paragraph)]
-    assert {"N1", "SPRINGS", "RIVERS", "WHERE"} <= set(texts)
+    assert {"N1", "ORDER", "SPRINGS", "RIVERS", "WHERE"} <= set(texts)
     assert rk.render_pdf(rep).startswith(b"%PDF") and b"SPRINGS" in rk.render_html(rep)
     assert F.filename(IMOVEL, "pdf").startswith("camposcope_recuperar_")
 
@@ -289,3 +350,31 @@ def test_the_2008_landsat_day_is_not_after_the_cutoff(monkeypatch):
     monkeypatch.setattr(C, "clearest", lambda d, **k: d[-1] if d else None)
     got = C.latest(shapely.geometry.mapping(box(-50, -10, -49.9, -9.9)), "landsat", until="2008-07-22")
     assert got["date"] == "2008-06-01" and seen == {"family": "landsat", "first": 2007, "last": 2008}
+
+
+def test_large_areas_are_read_in_bands_that_join_up(monkeypatch):
+    """The bands together are the same picture as one request."""
+    import ee
+
+    asked = []
+
+    class Anything:
+        def __getattr__(self, name):
+            return lambda *a, **k: self
+
+    def pixels(request):
+        g = request["grid"]
+        w, h, top = g["dimensions"]["width"], g["dimensions"]["height"], g["affineTransform"]["translateY"]
+        asked.append(w * h)
+        out = np.zeros((h, w), dtype=[("native", "u1")])
+        out["native"] = (((9_000_000 - top) / 25 + np.arange(h)) // 20 % 2)[:, None]
+        return out
+
+    for name in ("Image", "ImageCollection", "Terrain"):
+        monkeypatch.setattr(ee, name, type("E", (), {"__new__": lambda cls, *a: Anything(), "cat": lambda *a: Anything(),
+                                                      "slope": lambda *a: Anything()}))
+    monkeypatch.setattr(ee.data, "computePixels", pixels)
+    monkeypatch.setattr(R, "MAX_READ", 60_000)
+    share = R._fetch_shares(0, 9_000_000, 30, 41, "EPSG:31982", 500)["native"]
+    assert share.shape == (41, 30) and len(asked) == 9 and max(asked) <= 60_000
+    assert (share == (np.arange(41) % 2)[:, None]).all()

@@ -1,4 +1,4 @@
-"""The "Recuperar" page: squares of 1 ha, the usual reserve percentage and a suggested order.
+"""The "Recuperar" page: the squares, the usual reserve percentage and a suggested order.
 
 Sentences are built here from ``services/recover.py``'s numbers, in both languages. They compare
 hectares with a percentage and never say what a property owes or may sell (decision D9).
@@ -163,7 +163,7 @@ class RecoverMixin(rx.State, mixin=True):
                 "area_delta_ha", "area_delta_pct")}
 
         def make() -> bytes:
-            figure = recover_report.recover_map(geojson, picture, points, view["kinds"], t)
+            figure = recover_report.recover_map(geojson, picture, points, view["kinds"], t, view["square"])
             return report.render(recover_report.build(
                 view=view, species=species, figure=figure, t=t, lang=lang, **prop), fmt)
 
@@ -306,6 +306,7 @@ class RecoverMixin(rx.State, mixin=True):
             return n(value, 0 if float(value).is_integer() else 1)
 
         total, reserve = d["total_ha"], d["reserve"]
+        square = f"{d['square_ha']:g}".replace(".", "," if lang == "pt" else ".")
         ref = recover.reference(total, d["native_ha"], d["native_2008_ha"], self.recover_pct, d["modules"])
         here = recover.against(total, d["native_ha"], self.recover_pct)
         share = 100 * d["native_ha"] / total if total else 0
@@ -365,6 +366,8 @@ class RecoverMixin(rx.State, mixin=True):
             "steep": t["rec_steep"].format(a=n(d["steep_ha"]), b=n(d["sloping_ha"])),
             "kinds": [{"name": names[r["kind"]], "color": r["color"], "squares": n(r["squares"], 0),
                        "ha": n(r["ha"])} for r in d["rows"] if r["squares"]],
+            "square": square, "order_note": " ".join([t["rec_order_note"].format(s=square),
+                                                      *([t["rec_order_big"]] if d["square_ha"] > 1 else [])]),
             "steps": steps, "steps_note": t["rec_steps_below" if ref["missing_ha"] else "rec_steps_above"],
             "small": total < 20,
         }

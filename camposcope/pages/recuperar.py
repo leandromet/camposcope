@@ -1,4 +1,4 @@
-"""``/recuperar`` — where native vegetation could come back, in squares of 1 ha.
+"""``/recuperar`` — where native vegetation could come back, in squares.
 
 The same state as the main page, so the property chosen there is already open here
 (doc/15-recuperar-pra-cra.md). The notice at the top is permanent, like the CAR one (C4, D9).
@@ -234,7 +234,7 @@ def _results() -> rx.Component:
                     rx.cond(real, rx.fragment(), _p(t["rec_square"])))),
         rx.cond(real, area(t["rec_h_reserve"], "scale", rx.box(_reserve()))),
         area(t["rec_h_order"], "list-ordered", rx.box(
-            _p(t["rec_order_note"], soft=True),
+            _p(V["order_note"], soft=True),
             rx.el.table(_head(t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"], right=1),
                         rx.el.tbody(rx.foreach(V["kinds"].to(list[dict[str, str]]), _kind))))),
         area(t["rec_h_protect"], "droplets", rx.box(

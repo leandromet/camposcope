@@ -44,7 +44,7 @@ def squares_on(view: MapView, picture: Mapping[str, Any]) -> bytes:
 
 
 def recover_map(geojson: Mapping[str, Any], picture: Mapping[str, Any], points: Sequence[Sequence[float]],
-                kinds: Sequence[Mapping[str, str]], t: Mapping[str, str]) -> rk.MapFigure:
+                kinds: Sequence[Mapping[str, str]], t: Mapping[str, str], square: str) -> rk.MapFigure:
     """The squares over satellite imagery; without the imagery, over white."""
     view = MapView.from_geojson([geojson], "full")
     year = datetime.now(timezone.utc).year - 1
@@ -68,7 +68,7 @@ def recover_map(geojson: Mapping[str, Any], picture: Mapping[str, Any], points: 
         legend.append(LegendItem(SPRING, t["rec_pdf_spring"]))
     comp = MapComposition(view=view, backdrop=backdrop, overlays=[squares_on(view, picture)], vectors=vectors,
                           legend=legend, attribution=credit)
-    return rk.MapFigure(comp, t["rec_pdf_map"])
+    return rk.MapFigure(comp, t["rec_pdf_map"].format(s=square))
 
 
 def build(*, view: Mapping[str, Any], species: Mapping[str, Any], figure: Optional[rk.MapFigure],
@@ -102,9 +102,9 @@ def build(*, view: Mapping[str, Any], species: Mapping[str, Any], figure: Option
     else:
         sections[-1].blocks += say(t["rec_square"])
     sections.append(rk.Section(t["rec_h_order"], [
-        *say(t["rec_order_note"], t["rec_small"] if view["small"] else ""),
+        *say(view["order_note"], t["rec_small"] if view["small"] else ""),
         rk.Table([t["rec_col_kind"], t["rec_col_squares"], t["rec_col_ha"]],
-                 [[k["name"], k["squares"], k["ha"]] for k in view["kinds"]], t["rec_pdf_cap_squares"],
+                 [[k["name"], k["squares"], k["ha"]] for k in view["kinds"]], t["rec_pdf_cap_squares"].format(s=view["square"]),
                  align=["l", "r", "r"])], key="order"))
     sections.append(rk.Section(t["rec_h_protect"], say(
         view["springs"], view["rivers"], view["strip"], view["strip_2008"], view["steep"], view["protect_note"]), key="protect"))

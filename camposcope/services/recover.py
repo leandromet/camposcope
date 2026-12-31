@@ -1,4 +1,4 @@
-"""The "Recuperar" page: the property in squares of 1 ha (doc/15-recuperar-pra-cra.md).
+"""The "Recuperar" page: the property in squares of 1 ha, or larger when it is too big (doc/15-recuperar-pra-cra.md).
 
 Each square holds the share of native vegetation MapBiomas sees, the slope and whether a river
 strip crosses it. From that come the hectares above or below the usual legal-reserve percentage
@@ -19,6 +19,7 @@ import heapq
 import io
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
@@ -39,11 +40,17 @@ from .zones import WGS84, area_ha
 logger = logging.getLogger(__name__)
 
 CELL_M = 100
+#: Side of the squares, in metres: 1 ha, then 2.25, 4 and 25 ha for larger areas.
+SIZES = (CELL_M, 150, 200, 500)
 #: Squares around the property that are also read, to see what it can connect to.
 AROUND_M = 2000
-#: Earth Engine reads 4 x 4 points per square.
-FINE = 4
-#: Above this the answer no longer fits one request.
+#: Earth Engine reads a point every 25 m in any size of square: at 83 m a third of the 25 to 45 degree
+#: slopes disappeared. Large areas are read in bands of up to this many points, a few at a time.
+FINE_M, MAX_READ, READERS = 25, 4_800_000, 4
+#: Above this the next size is used. With more, 1 ha squares took 10 to 23 s against 4 to 6 s for
+#: 2.25 ha ones (eight properties, 31 December 2026), and were too small to tell apart on the map.
+GOOD_SQUARES = 100_000
+#: Above this it is too much for one property. Only the last size goes this far.
 MAX_SQUARES = 300_000
 YEAR = mb.MAPBIOMAS_YEAR_END
 YEAR_LAW = 2008
@@ -56,10 +63,10 @@ NATIVE = (1, 3, 4, 5, 6, 10, 11, 12, 13, 32, 49, 50)
 STRIP_M = 30
 #: And a spring's protected circle has at least this radius (art. 4, IV).
 SPRING_M = 50
-#: A patch smaller than this many squares is not worth joining to.
-MIN_PATCH = 5
-#: The longest gap between two patches that is still suggested as a connection, in squares.
-MAX_LINK = 10
+#: A patch smaller than this many hectares is not worth joining to.
+MIN_PATCH_HA = 5
+#: The longest gap between two patches that is still suggested as a connection.
+MAX_LINK_M = 1000
 
 RIVERS_URL = "https://geoservicos.ibge.gov.br/geoserver/wfs"
 #: IBGE's finest published rivers in each state: (layer, scale). Elsewhere 1:250,000.
@@ -71,8 +78,8 @@ RIVERS = {
 }
 RIVERS_COUNTRY = ("BC250_2023", 250)
 MAX_RIVERS = 8000
-#: Springs sent to the map; the count is always of all of them.
-MAX_POINTS = 1500
+#: Springs sent to the map, spread over the property when there are more; the count is always of all.
+MAX_POINTS = 4000
 
 NATIVE_SQ, RIVER, RECENT, LINK, EDGE, USE = "native", "river", "recent", "link", "edge", "use"
 KINDS = (NATIVE_SQ, RIVER, RECENT, LINK, EDGE, USE)
@@ -139,7 +146,7 @@ def usual_reserve(amazon: bool, shares: Mapping[str, float], biome: str = "") ->
 # --------------------------------------------------------------------------- #
 @dataclass
 class Grid:
-    """Squares of 1 ha on the SIRGAS 2000 UTM zone of the property; arrays are [row, column]."""
+    """Squares of ``cell`` metres on the SIRGAS 2000 UTM zone of the property; arrays are [row, column]."""
 
     x0: float
     y1: float
@@ -153,6 +160,7 @@ class Grid:
     sloping: np.ndarray             # share between 25 and 45 degrees
     strip: np.ndarray               # share covered by river strips and spring circles, in the property
     strip_old: np.ndarray           # the same with the widths of art. 61-A, for land in use in 2008
+    cell: int = CELL_M
 
     @property
     def river(self) -> np.ndarray:
@@ -170,16 +178,46 @@ def sirgas_utm(lon: float, lat: float) -> CRS:
     return CRS.from_proj4(f"+proj=utm +zone={zone} {'+south ' if lat < 0 else ''}+ellps=GRS80 +units=m +no_defs")
 
 
-def frame(geom) -> Tuple[float, float, int, int]:
-    """Left, top, columns and rows of the squares, on whole hundreds of metres."""
+def frame(geom) -> Tuple[float, float, int, int, int]:
+    """Left, top, columns, rows and side of the squares: the smallest of ``SIZES`` that suits."""
     a, b, c, d = geom.bounds
-    x0 = (a - AROUND_M) // CELL_M * CELL_M
-    y1 = -((-(d + AROUND_M)) // CELL_M) * CELL_M
-    cols = int(-((x0 - c - AROUND_M) // CELL_M))
-    rows = int(-((b - AROUND_M - y1) // CELL_M))
-    if cols * rows > MAX_SQUARES:
-        raise TooLarge(f"{cols * rows} squares")
-    return x0, y1, cols, rows
+    for cell in SIZES:
+        x0 = (a - AROUND_M) // cell * cell
+        y1 = -((-(d + AROUND_M)) // cell) * cell
+        cols = int(-((x0 - c - AROUND_M) // cell))
+        rows = int(-((b - AROUND_M - y1) // cell))
+        if cols * rows <= (MAX_SQUARES if cell == SIZES[-1] else GOOD_SQUARES):
+            return x0, y1, cols, rows, cell
+    raise TooLarge(f"{cols * rows} squares of {cell} m")
+
+
+def share_covered(geom, x0: float, y1: float, cols: int, rows: int, cell: int) -> np.ndarray:
+    """How much of each square a geometry covers, by exact area.
+
+    For the larger squares, where the points of ``share_inside`` would be too far apart to see a river's
+    strip. Cuts the geometry in four again and again, so each square only meets the piece near it.
+    """
+    out = np.zeros((rows, cols), dtype="float32")
+    side = 1
+    while side < max(rows, cols):
+        side *= 2
+    todo = [(geom, 0, 0, side)]
+    while todo:
+        piece, i, j, n = todo.pop()
+        if i >= rows or j >= cols:
+            continue
+        x, y, width = x0 + j * cell, y1 - i * cell, n * cell
+        piece = shapely.intersection(piece, shapely.box(x, y - width, x + width, y))
+        share = piece.area / width ** 2
+        if share == 0:
+            continue
+        if n == 1 or share > 1 - 1e-9:
+            out[i:i + n, j:j + n] = min(share, 1.0)
+            continue
+        half = n // 2
+        todo += [(piece, i, j, half), (piece, i, j + half, half),
+                 (piece, i + half, j, half), (piece, i + half, j + half, half)]
+    return out
 
 
 def share_inside(geom, x0: float, y1: float, cols: int, rows: int, parts: int = 10) -> np.ndarray:
@@ -203,9 +241,10 @@ def share_inside(geom, x0: float, y1: float, cols: int, rows: int, parts: int = 
     return out
 
 
-def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str) -> Dict[str, np.ndarray]:
+def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str, cell: int = CELL_M) -> Dict[str, np.ndarray]:
     import ee
 
+    n = cell // FINE_M
     cover = ee.Image(mb.MAPBIOMAS_COLLECTIONS[mb.MAPBIOMAS_DEFAULT_COLLECTION])
 
     def native(year: int):
@@ -219,13 +258,21 @@ def _fetch_shares(x0: float, y1: float, cols: int, rows: int, epsg: str) -> Dict
         now.rename("native"), then.rename("native_2008"), then.And(now.Not()).rename("lost"),
         slope.gt(45).rename("steep"), slope.gt(25).And(slope.lte(45)).rename("sloping"),
     ).toByte()
-    fine = ee.data.computePixels({
-        "expression": image, "fileFormat": "NUMPY_NDARRAY",
-        "grid": {"dimensions": {"width": cols * FINE, "height": rows * FINE}, "crsCode": epsg,
-                 "affineTransform": {"scaleX": CELL_M / FINE, "shearX": 0, "translateX": x0,
-                                     "shearY": 0, "scaleY": -CELL_M / FINE, "translateY": y1}},
-    })
-    return {n: fine[n].reshape(rows, FINE, cols, FINE).mean((1, 3)).astype("float32") for n in fine.dtype.names}
+
+    def band(first: int, count: int) -> Dict[str, np.ndarray]:
+        fine = ee.data.computePixels({
+            "expression": image, "fileFormat": "NUMPY_NDARRAY",
+            "grid": {"dimensions": {"width": cols * n, "height": count * n}, "crsCode": epsg,
+                     "affineTransform": {"scaleX": FINE_M, "shearX": 0, "translateX": x0,
+                                         "shearY": 0, "scaleY": -FINE_M, "translateY": y1 - first * cell}},
+        })
+        return {k: fine[k].reshape(count, n, cols, n).mean((1, 3)).astype("float32") for k in fine.dtype.names}
+
+    each = max(1, MAX_READ // (cols * n * n))
+    starts = range(0, rows, each)
+    with ThreadPoolExecutor(READERS) as pool:   # its own: this already runs in the Earth Engine one
+        parts = list(pool.map(lambda first: band(first, min(each, rows - first)), starts))
+    return {k: np.concatenate([p[k] for p in parts]) for k in parts[0]}
 
 
 def _fetch_rivers(bounds: Sequence[float], uf: str) -> Tuple[List[Any], int]:
@@ -239,9 +286,26 @@ def _fetch_rivers(bounds: Sequence[float], uf: str) -> Tuple[List[Any], int]:
             logger.warning("%s did not load, using the country's: %s", layer, exc)
             continue
         # None at the finer scale may also mean a gap in that map, and a full answer may be cut short.
+        if scale == RIVERS_COUNTRY[1] and len(lines) >= MAX_RIVERS:
+            return _rivers_in_quarters(layer, bounds), scale
         if scale == RIVERS_COUNTRY[1] or 0 < len(lines) < MAX_RIVERS:
             return lines, scale
     return [], RIVERS_COUNTRY[1]
+
+
+def _rivers_in_quarters(layer: str, bounds: Sequence[float], deep: int = 3) -> List[Any]:
+    """The rivers of an area with more of them than one answer brings, each only once."""
+    west, south, east, north = bounds
+    x, y = (west + east) / 2, (south + north) / 2
+    found: Dict[bytes, Any] = {}
+    for part in ((west, south, x, y), (x, south, east, y), (west, y, x, north), (x, y, east, north)):
+        lines = _river_layer(layer, part)
+        if len(lines) >= MAX_RIVERS:
+            if not deep:
+                raise ValueError("too many rivers for this area")
+            lines = _rivers_in_quarters(layer, part, deep - 1)
+        found.update((line.wkb, line) for line in lines)
+    return list(found.values())
 
 
 def _river_layer(layer: str, bounds: Sequence[float]) -> List[Any]:
@@ -300,7 +364,7 @@ def patches(native: np.ndarray) -> np.ndarray:
     return label
 
 
-def links(native: np.ndarray, mine: np.ndarray, river: np.ndarray) -> np.ndarray:
+def links(native: np.ndarray, mine: np.ndarray, river: np.ndarray, cell: int = CELL_M) -> np.ndarray:
     """Squares of the property that join separate patches by the shortest ways.
 
     Every patch grows at once through the property; where two meet is the best way between them.
@@ -308,8 +372,9 @@ def links(native: np.ndarray, mine: np.ndarray, river: np.ndarray) -> np.ndarray
     cost half, because they would be recovered anyway.
     """
     label = patches(native)
+    longest = MAX_LINK_M / cell                # in squares
     size = np.bincount(label.ravel())
-    keep = np.flatnonzero(size >= MIN_PATCH)
+    keep = np.flatnonzero(size * cell ** 2 >= MIN_PATCH_HA * 10_000)
     keep = keep[keep > 0]
     out = np.zeros_like(mine)
     if len(keep) < 2:
@@ -332,12 +397,12 @@ def links(native: np.ndarray, mine: np.ndarray, river: np.ndarray) -> np.ndarray
             if owner[a, b] and owner[a, b] != owner[i, j]:
                 pair = tuple(sorted((int(owner[i, j]), int(owner[a, b]))))
                 total = c + cost[a, b]
-                if total <= MAX_LINK and (pair not in meet or total < meet[pair][0]):
+                if total <= longest and (pair not in meet or total < meet[pair][0]):
                     meet[pair] = (total, (i, j), (a, b))
             if owner[a, b] or not mine[a, b]:
                 continue
             step = c + (0.5 if river[a, b] else 1.0)
-            if step < cost[a, b] and step <= MAX_LINK:
+            if step < cost[a, b] and step <= longest:
                 cost[a, b], owner[a, b], came[(a, b)] = step, owner[i, j], (i, j)
                 heapq.heappush(heap, (step, a, b))
     root = {int(k): int(k) for k in keep}
@@ -370,7 +435,7 @@ def classify(grid: Grid) -> np.ndarray:
             if (a, b) != (1, 1):
                 around += padded[a:a + mine.shape[0], b:b + mine.shape[1]]
     out[mine & (around >= 3)] = KINDS.index(EDGE)
-    out[links(native, mine, grid.river)] = KINDS.index(LINK)
+    out[links(native, mine, grid.river, grid.cell)] = KINDS.index(LINK)
     out[mine & (grid.native_2008 >= 0.5)] = KINDS.index(RECENT)      # and not native now, see below
     out[mine & grid.river] = KINDS.index(RIVER)
     out[mine & native] = KINDS.index(NATIVE_SQ)
@@ -474,6 +539,13 @@ def plan(rows: Sequence[Mapping[str, Any]], missing_2008: float, missing_after: 
 # --------------------------------------------------------------------------- #
 # For the map
 # --------------------------------------------------------------------------- #
+def spread(points: List[Any]) -> List[Any]:
+    """Up to ``MAX_POINTS`` of them, taken evenly along the list, so no part of the property looks empty."""
+    if len(points) <= MAX_POINTS:
+        return points
+    return [points[i] for i in np.linspace(0, len(points) - 1, MAX_POINTS).round().astype(int)]
+
+
 def picture(grid: Grid, kinds: np.ndarray) -> Dict[str, Any]:
     """The squares as a small PNG, with its corners in degrees.
 
@@ -485,8 +557,8 @@ def picture(grid: Grid, kinds: np.ndarray) -> Dict[str, Any]:
 
     a, b, c, d = grid.geom.bounds
     back = Transformer.from_crs(grid.crs, WGS84, always_xy=True)
-    west, south, east, north = back.transform_bounds(a - CELL_M, b - CELL_M, c + CELL_M, d + CELL_M)
-    side = max(c - a, d - b) / CELL_M + 2
+    west, south, east, north = back.transform_bounds(a - grid.cell, b - grid.cell, c + grid.cell, d + grid.cell)
+    side = max(c - a, d - b) / grid.cell + 2
     per_square = max(1, min(16, int(1800 / side)))
     web = Transformer.from_crs(CRS.from_epsg(3857), grid.crs, always_xy=True)
     to_web = Transformer.from_crs(WGS84, CRS.from_epsg(3857), always_xy=True)
@@ -495,12 +567,12 @@ def picture(grid: Grid, kinds: np.ndarray) -> Dict[str, Any]:
     width, height = max(1, round((ex - wx) * scale)), max(1, round((ny - wy) * scale))
     xx, yy = np.meshgrid(wx + (np.arange(width) + 0.5) / scale, ny - (np.arange(height) + 0.5) / scale)
     x, y = web.transform(xx, yy)
-    col, row = (x - grid.x0) / CELL_M, (grid.y1 - y) / CELL_M
+    col, row = (x - grid.x0) / grid.cell, (grid.y1 - y) / grid.cell
     i, j = np.floor(row).astype(int), np.floor(col).astype(int)
     ok = (i >= 0) & (j >= 0) & (i < kinds.shape[0]) & (j < kinds.shape[1])
     value = np.where(ok, kinds[np.clip(i, 0, kinds.shape[0] - 1), np.clip(j, 0, kinds.shape[1] - 1)], -1)
     pixels = np.where(value >= 0, value + 1, 0).astype("uint8")
-    if per_square >= 6:                        # the white line between squares
+    if per_square >= 12:                       # the white line between squares; finer, it turns into stripes
         line = ((col - np.floor(col)) < 1.0 / per_square) | ((row - np.floor(row)) < 1.0 / per_square)
         pixels[(value >= 0) & line] = len(KINDS) + 1
     image = Image.fromarray(pixels, mode="P")
@@ -528,11 +600,11 @@ def build(geojson: Mapping[str, Any], uf: str, modules: float = 0, municipality:
     epsg = f"EPSG:{(31960 if lat < 0 else 31954) + zone}"
     forward = Transformer.from_crs(WGS84, crs, always_xy=True).transform
     geom = shapely.make_valid(transform(forward, here))
-    x0, y1, cols, rows = frame(geom)
+    x0, y1, cols, rows, cell = frame(geom)
 
     from .ee_concurrency import get_ee_executor
     pool = get_ee_executor()
-    shares_job = pool.submit(_fetch_shares, x0, y1, cols, rows, epsg)
+    shares_job = pool.submit(_fetch_shares, x0, y1, cols, rows, epsg, cell)
     pad = AROUND_M / 100_000
     a, b, c, d = here.bounds
     rivers_job = pool.submit(_fetch_rivers, (a - pad, b - pad, c + pad, d + pad), (uf or "").upper())
@@ -541,7 +613,12 @@ def build(geojson: Mapping[str, Any], uf: str, modules: float = 0, municipality:
     biome_job = pool.submit(_fetch_biome, lat, lon)
     vegetation_job = pool.submit(_fetch_vegetation, geojson) if amazon else None
 
-    inside = share_inside(geom, x0, y1, cols, rows)
+    def share(what, parts: int = 10) -> np.ndarray:
+        if cell > CELL_M:
+            return share_covered(what, x0, y1, cols, rows, cell)
+        return share_inside(what, x0, y1, cols, rows, parts)
+
+    inside = share(geom)
     shares = shares_job.result()
     rivers: Optional[List[Any]]
     scale = 0
@@ -560,9 +637,9 @@ def build(geojson: Mapping[str, Any], uf: str, modules: float = 0, municipality:
     here_springs: List[List[float]] = []
     known = springs.covers(municipality, points) if points is not None else False
     river_old, spring_old = old_strip(modules)
-    streams = unary_union(rivers) if rivers else None
-    protect = [streams.buffer(STRIP_M)] if rivers else []
-    protect_old = [streams.buffer(river_old)] if rivers else []
+    # Each river on its own and then together: the whole network at once takes three times the memory.
+    protect, protect_old = ([shapely.union_all(shapely.buffer(np.array(rivers), width))] if rivers else []
+                            for width in (STRIP_M, river_old))
     if points is not None and len(points):
         x, y = forward(points[:, 0], points[:, 1])
         for radius, parts in ((SPRING_M, protect), (spring_old, protect_old)):
@@ -570,19 +647,18 @@ def build(geojson: Mapping[str, Any], uf: str, modules: float = 0, municipality:
         here_springs = points[shapely.contains_xy(geom, x, y)].round(6).tolist()
     strip, strip_old = (unary_union(p).intersection(geom) if p else shapely.Polygon() for p in (protect, protect_old))
     grid = Grid(x0=x0, y1=y1, crs=crs, geom=geom, inside=inside,
-                strip=share_inside(strip, x0, y1, cols, rows),
-                strip_old=share_inside(strip_old, x0, y1, cols, rows, parts=20), **shares)
+                strip=share(strip), strip_old=share(strip_old, 20), cell=cell, **shares)
     vegetation = vegetation_job.result() if vegetation_job else {}
     kinds = classify(grid)
     out = summary(grid, kinds, area_ha(dict(geojson)))
-    out.update(reserve=usual_reserve(amazon, vegetation, biome_job.result()),
+    out.update(square_ha=cell ** 2 / 10_000, reserve=usual_reserve(amazon, vegetation, biome_job.result()),
                biome=biome_job.result(), vegetation=vegetation, rivers_loaded=rivers is not None,
                rivers_scale=scale, springs_loaded=points is not None, springs_known=known,
                modules=float(modules or 0), old_river_m=river_old, old_spring_m=spring_old,
-               springs=len(here_springs), spring_points=here_springs[:MAX_POINTS], uf=(uf or "").upper(),
+               springs=len(here_springs), spring_points=spread(here_springs), uf=(uf or "").upper(),
                river_km=round(sum(r.intersection(geom).length for r in rivers or []) / 1000, 1),
                picture=picture(grid, kinds), seconds=round(time.monotonic() - started, 1))
-    logger.info("Recover: %d squares in %.1fs", cols * rows, out["seconds"])
+    logger.info("Recover: %d squares of %d m in %.1fs", cols * rows, cell, out["seconds"])
     return out
 
 

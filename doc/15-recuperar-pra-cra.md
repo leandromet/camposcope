@@ -41,7 +41,7 @@ vegetation above that". The exceptions are listed as questions to take to a tech
 
 ## 3. The page
 
-1. **Map of 1 ha squares** (100 × 100 m, on the UTM SIRGAS 2000 grid). Each square has: share of native
+1. **Map of 1 ha squares** (100 × 100 m; larger for large properties, see the end; on the UTM SIRGAS 2000 grid). Each square has: share of native
    vegetation today and in 2008, river or spring strip, slope, distance to the nearest native patch, patch it
    belongs to, years since clearing, fire. Totals are summed by area, not by counting squares.
 2. **Protect:** river and spring strips, slopes above 45°, and slopes of 25° to 45° as "restricted use, check".
@@ -172,6 +172,27 @@ A proposta usa duas datas, como o Código Florestal: 22 de julho de 2008 e hoje.
 - **Quadros:** entrou o tipo "aberto depois de 2008", em segundo lugar na ordem.
 - **Limites:** o MapBiomas tem um mapa para 2008 inteiro. Não mostra autorizações. Os módulos são os de hoje, e a lei olha os de 2008.
 - **Conferência:** 14 imóveis em cinco biomas; vegetação hoje, em 2008 e perda, refeitas direto nos pixels de 30 m. Diferença de até 6 ha nos imóveis de até 6.000 ha.
+
+## Tamanho dos quadros (31/12/2026)
+
+O tamanho depende do retângulo em volta do imóvel, com 2 km de folga. Passa para o seguinte acima de 100 mil quadros.
+
+| Quadro | Lado | Imóveis rurais ativos |
+|---|---|---|
+| 1 ha | 100 m | todos os outros |
+| 2,25 ha | 150 m | 252 |
+| 4 ha | 200 m | 46 |
+| 25 ha | 500 m | 16 (limite de 300 mil quadros) |
+
+Contagem na cópia local do CAR, com 7.729.248 imóveis rurais ativos.
+
+- **Por que 100 mil:** acima disso, 1 ha levou de 10 a 23 s e 2,25 ha de 4 a 6 s, com totais a menos de 1 % (oito imóveis).
+- **Leitura sempre a cada 25 m.** A cada 83 m sumia um terço das encostas de 25° a 45°.
+- **Faixas de rios e nascentes** nos quadros maiores: área exata, não pontos.
+- **Trecho mínimo de 5 ha e ligação de até 1 km** valem em qualquer tamanho.
+- **Rios:** o serviço do IBGE para em 8.000 linhas sem avisar. Quando isso acontece, a área é pedida em quartos. No maior caso, de 6.475 para 7.931 km.
+- **Tempo:** imóveis de 25 ha por quadro levam de 6 a 55 s; o PDF de um imóvel de 69 mil ha, cerca de 1 minuto.
+- **Limite:** em imóveis muito espalhados, os quadros de 25 ha mostram mal os pedaços pequenos. Os totais não mudam.
 
 ## Nascentes: o arquivo (30/12/2026)
 
